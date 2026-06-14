@@ -58,6 +58,22 @@ cd cellia/scripts
 npm install
 ```
 
+### View the site
+
+After generating articles, serve the site locally instead of opening `index.html` directly (browsers block `fetch()` to local files):
+
+```bash
+# Using npx
+npx serve .
+
+# Or Python
+python -m http.server 8080
+```
+
+Then open `http://localhost:8080` in your browser.
+
+### Cloud APIs (free tier)
+
 Get a free API key from any of these and set it as an environment variable:
 
 | Provider | Key | Get It |
@@ -69,6 +85,9 @@ Get a free API key from any of these and set it as an environment variable:
 Then run:
 
 ```bash
+# Set your key (Windows — cmd.exe, NO quotes)
+set GROQ_API_KEY=gsk_...
+
 # Set your key (Windows PowerShell)
 $env:GROQ_API_KEY="gsk_..."
 
@@ -90,11 +109,14 @@ The script automatically falls through providers if one rate-limits. No paid key
 # Make sure Ollama is running (https://ollama.com)
 # Set the model name — defaults to qwen3.5:9b if unset
 
-# PowerShell
-$env:LOCAL_MODEL="llama3.2:3b"
+# Windows cmd.exe — IMPORTANT: NO quotes around the value!
+set LOCAL_MODEL=gemma4:e2b
 
-# bash
-export LOCAL_MODEL="llama3.2:3b"
+# Windows PowerShell
+$env:LOCAL_MODEL="gemma4:e2b"
+
+# macOS / Linux
+export LOCAL_MODEL="gemma4:e2b"
 
 # Run with local model (no API keys needed)
 node fetch.js --dev
