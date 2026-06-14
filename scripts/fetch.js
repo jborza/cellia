@@ -12,7 +12,7 @@ const IS_FOND           = process.env.USE_FOND === 'true';
 const IS_MISTRAL_BOOST  = process.env.USE_MISTRAL_BOOST === 'true';
 const LOCAL_MODEL = process.env.LOCAL_MODEL || '';
 const IS_LOCAL    = !!LOCAL_MODEL;
-const MAX_ARTICLES = IS_DEV ? 3 : IS_LOCAL ? 4 : IS_PAID || IS_FOND ? 15 : IS_KORBEN ? 20 : IS_MISTRAL_BOOST ? 15 : 10;
+const MAX_ARTICLES = IS_DEV ? 3 : IS_LOCAL ? 20 : IS_PAID || IS_FOND ? 15 : IS_KORBEN ? 20 : IS_MISTRAL_BOOST ? 15 : 10;
 const WINDOW_HOURS = IS_KORBEN ? 24 : 48;
 
 // ─── AI Providers ─────────────────────────────────────────────────────────────
@@ -67,7 +67,7 @@ const LOCAL_PROVIDER = {
   type:      'openai',
   url:       'http://localhost:11434/v1/chat/completions',
   model:     LOCAL_MODEL || 'qwen3.5:9b',
-  maxTokens: 2000,
+  maxTokens: 4000,
   timeout:   180000,
   jsonMode:  true,
 };
@@ -241,10 +241,9 @@ Reply ONLY with the article number (between 0 and ${articles.length-1}), nothing
   return idx;
 }
 
-// ─── FEATURE mode: long-form rewrite ─────────────────────────────────────────
-async function rewriteFeatureArticle(article) {
-  const PAID_KEY = process.env.GEMINI_PAID_API_KEY;
-
+// ─── Feature long-form rewrite (works with any provider) ─────────────────
+async function rewriteFeatureArticle(article, provider) {
+  const useLocal = IS_LOCAL && (!provider || provider.name === 'Local');
   const prompt = `You are Korben, the legendary tech blogger for over 20 years.
 You are about to write an outstanding IN-DEPTH FEATURE ARTICLE on this topic. Not a simple summary — real journalistic exploration.
 
@@ -254,33 +253,32 @@ ORIGINAL TEXT:
 ${(article.fullText || article.snippet || '').slice(0, 4000)}
 
 MANDATORY INSTRUCTIONS:
-- Length: ${IS_LOCAL ? '800' : '1500'} words MINIMUM, aim for ${IS_LOCAL ? '1000' : '2000'} words
-- Structure with ${IS_LOCAL ? '3 to 4' : '5 to 7'} sections in <h2>
+- Length: 500 words MINIMUM, aim for 800 words
+- Structure with 3 to 4 sections in <h2>
 - SECTION 1: Punchy, unexpected hook (not "Introduction", not a generic summary)
 - SECTION 2: Context and history (where it comes from, how we got here)
 - SECTION 3: In-depth technical or factual analysis (with concrete details)
-${IS_LOCAL ? '' : `- SECTION 4: Real stakes and practical implications (for whom, why it matters)
-- SECTION 5: Real examples, anecdotes, relatable comparisons
-- SECTION 6 (optional): What others aren't saying — your original angle`}
 - FINAL SECTION: Your personal take, what happens next
 - Korben style: direct, passionate, subtle geek humor, explains without condescension, pop culture or movie references where relevant
 - Write in pure HTML: <h2>, <p>, <strong>, <em>, <ul><li> — NO markdown, NO code blocks
 - Language: flawless English
 - The article title will be provided separately, don't repeat it at the start of the body
 
+CRITICAL JSON FORMAT:
+- Reply ONLY with a valid JSON object (no backticks, no text before or after)
+- The "body" value MUST be on a single line — paragraphs separated by <p></p> directly adjacent, NO real \\n
+- Exact format: {"title":"...","hook":"...","body":"<p>text</p><h2>heading</h2><p>text</p>"}
+
 Generate the article now:`;
 
-  const bodyPayload = JSON.stringify({
-    contents: [{ role:'user', parts:[{ text: prompt }] }],
-    generationConfig: { maxOutputTokens: 6000, temperature: 0.75 }
-  });
-  const resp = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${PAID_KEY}`,
-    { method:'POST', headers:{'Content-Type':'application/json'}, body: bodyPayload, signal: AbortSignal.timeout(120000) }
-  );
-  if (!resp.ok) throw new Error(`Feature HTTP ${resp.status}`);
-  const data  = await resp.json();
-  const text  = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  const sysPrompt = IS_LOCAL ? SYSTEM_PROMPT_LOCAL : SYSTEM_PROMPT;
+  const prov = provider || PROVIDERS[0];
+  const response = await callProvider(prov, sysPrompt, prompt);
+  if (!response.ok) throw new Error(`Feature HTTP ${response.status}`);
+  const data  = await response.json();
+  const text  = prov.type === 'gemini'
+    ? (data?.candidates?.[0]?.content?.parts?.[0]?.text || '')
+    : (data?.choices?.[0]?.message?.content || '');
   if (!text) throw new Error('Empty feature response');
   return text.trim();
 }
@@ -495,6 +493,36 @@ Source: ${article.source}
 Content: ${article.fullText||article.snippet}`;
 }
 
+// Feature prompt — long-form Korben style, JSON format
+function buildFeaturePrompt(article) {
+  return `You are Korben, the legendary tech blogger for over 20 years.
+You are about to write an outstanding IN-DEPTH FEATURE ARTICLE on this topic. Not a simple summary — real journalistic exploration.
+
+TOPIC: ${article.title}
+SOURCE: ${article.source}
+ORIGINAL TEXT:
+${(article.fullText || article.snippet || '').slice(0, 4000)}
+
+MANDATORY INSTRUCTIONS:
+- Length: 500 words MINIMUM, aim for 800 words
+- Structure with 3 to 4 sections in <h2>
+- SECTION 1: Punchy, unexpected hook (not "Introduction", not a generic summary)
+- SECTION 2: Context and history (where it comes from, how we got here)
+- SECTION 3: In-depth technical or factual analysis (with concrete details)
+- FINAL SECTION: Your personal take, what happens next
+- Korben style: direct, passionate, subtle geek humor, explains without condescension, pop culture or movie references where relevant
+- Write in pure HTML: <h2>, <p>, <strong>, <em>, <ul><li> — NO markdown, NO code blocks
+- Language: flawless English
+- The article title will be provided separately, don't repeat it at the start of the body
+
+CRITICAL JSON FORMAT:
+- Reply ONLY with a valid JSON object (no backticks, no text before or after)
+- The "body" value MUST be on a single line — paragraphs separated by <p></p> directly adjacent, NO real \\n
+- Exact format: {"title":"...","hook":"...","body":"<p>text</p><h2>heading</h2><p>text</p>"}
+
+Generate the article now:`;
+}
+
 // ─── callProvider ─────────────────────────────────────────────────────────────
 async function callProvider(provider, systemPrompt, userPrompt) {
   const timeout = provider.timeout || 30000;
@@ -517,18 +545,19 @@ async function callProvider(provider, systemPrompt, userPrompt) {
       timeout
     );
   }
+  const requestBody = JSON.stringify({
+    model:       provider.model,
+    messages:    [{role:'system',content:systemPrompt},{role:'user',content:userPrompt}],
+    temperature: provider.name === 'Local' ? 0.65 : 0.85,
+    max_tokens:  provider.maxTokens||1400,
+    ...(provider.jsonMode ? { response_format: { type: 'json_object' } } : {}),
+  });
   return fetchWithTimeout(
     provider.url,
     {
       method:'POST',
       headers:{'Content-Type':'application/json','Authorization':`Bearer ${process.env[provider.envKey]}`},
-      body: JSON.stringify({
-        model:       provider.model,
-        messages:    [{role:'system',content:systemPrompt},{role:'user',content:userPrompt}],
-        temperature: provider.name === 'Local' ? 0.65 : 0.85,
-        max_tokens:  provider.maxTokens||1400,
-        ...(provider.jsonMode ? { response_format: { type: 'json_object' } } : {}),
-      }),
+      body: requestBody,
     },
     timeout
   );
@@ -742,11 +771,15 @@ async function rewriteWithFallback(article) {
       const isLocalProvider = provider.name === 'Local';
       const useJsonMode = IS_PAID || IS_MISTRAL_BOOST || isLocalProvider;
       const sysPrompt   = isLocalProvider ? SYSTEM_PROMPT_LOCAL : SYSTEM_PROMPT;
-      const userPrompt  = useJsonMode ? buildPaidPrompt(article) : buildFreePrompt(article);
+      const userPrompt  = isLocalProvider ? buildFeaturePrompt(article) : (useJsonMode ? buildPaidPrompt(article) : buildFreePrompt(article));
       const response    = await callProvider(provider, sysPrompt, userPrompt);
 
       if (response.status===429) { warn(`  ${provider.name} : 429 → next`); continue; }
-      if (!response.ok)          { warn(`  ${provider.name} : HTTP ${response.status} → next`); continue; }
+      if (!response.ok) {
+        const errBody = await response.text().catch(()=>'');
+        warn(`  ${provider.name} : HTTP ${response.status} — ${errBody.slice(0,200)}`);
+        continue;
+      }
 
       const data = await response.json();
       const text = extractText(provider, data);
@@ -1010,8 +1043,8 @@ async function main() {
   }
 
   allArticles.sort((a,b)=>new Date(b.date)-new Date(a.date));
-  // Category filter — disabled in Korben mode (single source)
-  if (!IS_KORBEN) {
+  // Category filter — disabled in Korben and Local mode
+  if (!IS_KORBEN && !IS_LOCAL) {
     const catCount={};
     allArticles=allArticles.filter(a=>{catCount[a.category]=(catCount[a.category]||0)+1;return catCount[a.category]<=5;});
   }
@@ -1040,15 +1073,19 @@ async function main() {
   // Rewrite
   log(`AI rewrite${IS_PAID?' (paid mode)':''}...`);
   let newCount=0, cachedCount=0;
+  const total = allArticles.length;
 
-  for (const article of allArticles) {
+  for (let ai=0; ai<total; ai++) {
+    const article = allArticles[ai];
+    const progress = total > 1 ? `[${ai+1}/${total}] ` : '';
     // In paid mode: ALWAYS rewrite, even if cached, for maximum quality
     if (!IS_PAID && cachedById[article.id]) {
       const cached=cachedById[article.id];
       article.title=cached.title; article.summary=cached.summary;
       article.body=cached.body;   article.readingTime=cached.readingTime;
-      cachedCount++; dim(`  Cache hit: ${article.title.slice(0,55)}`);
+      cachedCount++; dim(`${progress}Cache hit: ${article.title.slice(0,55)}`);
     } else {
+      dim(`${progress}rewriting...`);
       const result=await rewriteWithFallback(article);
       article.title=result.title; article.summary=result.summary;
       article.body=result.body;   article.readingTime=result.readingTime;

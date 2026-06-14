@@ -119,7 +119,8 @@ $env:LOCAL_MODEL="gemma4:e2b"
 export LOCAL_MODEL="gemma4:e2b"
 
 # Run with local model (no API keys needed)
-node fetch.js --dev
+node fetch.js         # full run — up to 20 articles
+node fetch.js --dev   # quick test — 3 articles only
 ```
 
 The script hits `http://localhost:11434/v1/chat/completions` (Ollama's OpenAI-compatible endpoint). It auto-detects local mode, uses a lighter prompt optimized for smaller models, and adjusts article lengths accordingly.
