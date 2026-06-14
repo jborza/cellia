@@ -10,7 +10,9 @@ const IS_PAID           = process.env.USE_PAID_GEMINI === 'true';
 const IS_KORBEN         = process.env.USE_KORBEN === 'true';
 const IS_FOND           = process.env.USE_FOND === 'true';
 const IS_MISTRAL_BOOST  = process.env.USE_MISTRAL_BOOST === 'true';
-const MAX_ARTICLES = IS_DEV ? 3 : IS_PAID || IS_FOND ? 15 : IS_KORBEN ? 20 : IS_MISTRAL_BOOST ? 15 : 10;
+const LOCAL_MODEL = process.env.LOCAL_MODEL || '';
+const IS_LOCAL    = !!LOCAL_MODEL;
+const MAX_ARTICLES = IS_DEV ? 3 : IS_LOCAL ? 4 : IS_PAID || IS_FOND ? 15 : IS_KORBEN ? 20 : IS_MISTRAL_BOOST ? 15 : 10;
 const WINDOW_HOURS = IS_KORBEN ? 24 : 48;
 
 // ─── AI Providers ─────────────────────────────────────────────────────────────
@@ -57,6 +59,17 @@ const MISTRAL_BOOST_PROVIDER = {
   model:     'mistral-small-latest',
   maxTokens: 3000,
   jsonMode:  true,  // active response_format: json_object
+};
+
+const LOCAL_PROVIDER = {
+  name:      'Local',
+  envKey:    'LOCAL_MODEL',
+  type:      'openai',
+  url:       'http://localhost:11434/v1/chat/completions',
+  model:     LOCAL_MODEL || 'qwen3.5:9b',
+  maxTokens: 2000,
+  timeout:   180000,
+  jsonMode:  true,
 };
 
 // ─── Wikipedia ephemeris keywords ────────────────────────────────────────────
@@ -241,14 +254,14 @@ ORIGINAL TEXT:
 ${(article.fullText || article.snippet || '').slice(0, 4000)}
 
 MANDATORY INSTRUCTIONS:
-- Length: 1500 words MINIMUM, aim for 2000 words
-- Structure with 5 to 7 sections in <h2>
+- Length: ${IS_LOCAL ? '800' : '1500'} words MINIMUM, aim for ${IS_LOCAL ? '1000' : '2000'} words
+- Structure with ${IS_LOCAL ? '3 to 4' : '5 to 7'} sections in <h2>
 - SECTION 1: Punchy, unexpected hook (not "Introduction", not a generic summary)
 - SECTION 2: Context and history (where it comes from, how we got here)
 - SECTION 3: In-depth technical or factual analysis (with concrete details)
-- SECTION 4: Real stakes and practical implications (for whom, why it matters)
+${IS_LOCAL ? '' : `- SECTION 4: Real stakes and practical implications (for whom, why it matters)
 - SECTION 5: Real examples, anecdotes, relatable comparisons
-- SECTION 6 (optional): What others aren't saying — your original angle
+- SECTION 6 (optional): What others aren't saying — your original angle`}
 - FINAL SECTION: Your personal take, what happens next
 - Korben style: direct, passionate, subtle geek humor, explains without condescension, pop culture or movie references where relevant
 - Write in pure HTML: <h2>, <p>, <strong>, <em>, <ul><li> — NO markdown, NO code blocks
@@ -420,13 +433,27 @@ NEVER:
 - Overly formal or corporate language
 - Boring conclusion like "In conclusion, we can say that…"`;
 
+const SYSTEM_PROMPT_LOCAL = `You are Korben, a tech blogger for over 20 years.
+
+STYLE:
+- Casual and conversational, like talking to fellow geeks
+- Mix short and long sentences
+- Strong personal opinions, not neutral
+- Dry humor and light irony
+
+NEVER:
+- "It should be noted", "In the context of", "It is important to highlight"
+- Cold journalistic tone
+- Boring "In conclusion..." endings`;
+
 // Free mode prompt — text format with |||BODY|||
 function buildFreePrompt(article) {
+  const bodyTarget = IS_LOCAL ? '150 to 250 words' : '280 to 380 words';
   return `Rewrite this article in the style of Korben.
 
 RULES:
 - Rewrite entirely in English, Korben style
-- Body: 280 to 380 words — a real article, not a summary
+- Body: ${bodyTarget} — a real article, not a summary
 - Use 1 or 2 <h2> for structure if relevant
 - HTML: <p>, <h2>, <strong> ONLY
 - Always finish your sentences
@@ -445,11 +472,12 @@ Content: ${article.fullText||article.snippet}`;
 
 // Paid mode prompt — JSON format, long structured articles
 function buildPaidPrompt(article) {
+  const bodyTarget = IS_LOCAL ? '200 to 350 words' : '350 to 500 words';
   return `Rewrite this article ENTIRELY in the style of Korben.
 
 RULES:
 - Rewrite in English, Korben style: direct, geeky, conversational, strong opinions
-- The "body" should be between 350 and 500 words — real in-depth article, not a summary
+- The "body" should be between ${bodyTarget} — real in-depth article, not a summary
 - Structure the article with 2 or 3 <h2> to guide the reading
 - Use <p>, <h2>, <strong> only. No other tags.
 - The hook: a single punchy sentence, max 25 words
@@ -469,6 +497,7 @@ Content: ${article.fullText||article.snippet}`;
 
 // ─── callProvider ─────────────────────────────────────────────────────────────
 async function callProvider(provider, systemPrompt, userPrompt) {
+  const timeout = provider.timeout || 30000;
   if (provider.type === 'gemini') {
     return fetchWithTimeout(
       `${provider.url}?key=${process.env[provider.envKey]}`,
@@ -479,13 +508,13 @@ async function callProvider(provider, systemPrompt, userPrompt) {
           system_instruction: { parts:[{text:systemPrompt}] },
           contents:           [{ parts:[{text:userPrompt}] }],
           generationConfig: {
-            temperature:     0.85,
+            temperature:     provider.name === 'Local' ? 0.65 : 0.85,
             maxOutputTokens: provider.maxTokens||1400,
             topP:            0.95,
           },
         }),
       },
-      30000
+      timeout
     );
   }
   return fetchWithTimeout(
@@ -496,12 +525,12 @@ async function callProvider(provider, systemPrompt, userPrompt) {
       body: JSON.stringify({
         model:       provider.model,
         messages:    [{role:'system',content:systemPrompt},{role:'user',content:userPrompt}],
-        temperature: 0.85,
+        temperature: provider.name === 'Local' ? 0.65 : 0.85,
         max_tokens:  provider.maxTokens||1400,
         ...(provider.jsonMode ? { response_format: { type: 'json_object' } } : {}),
       }),
     },
-    30000
+    timeout
   );
 }
 
@@ -710,9 +739,11 @@ async function rewriteWithFallback(article) {
     if (!process.env[provider.envKey]) { dim(`  ${provider.name} : no key`); continue; }
     try {
       info(`${provider.name}...`);
-      const useJsonMode = IS_PAID || IS_MISTRAL_BOOST;
-      const userPrompt = useJsonMode ? buildPaidPrompt(article) : buildFreePrompt(article);
-      const response   = await callProvider(provider, SYSTEM_PROMPT, userPrompt);
+      const isLocalProvider = provider.name === 'Local';
+      const useJsonMode = IS_PAID || IS_MISTRAL_BOOST || isLocalProvider;
+      const sysPrompt   = isLocalProvider ? SYSTEM_PROMPT_LOCAL : SYSTEM_PROMPT;
+      const userPrompt  = useJsonMode ? buildPaidPrompt(article) : buildFreePrompt(article);
+      const response    = await callProvider(provider, sysPrompt, userPrompt);
 
       if (response.status===429) { warn(`  ${provider.name} : 429 → next`); continue; }
       if (!response.ok)          { warn(`  ${provider.name} : HTTP ${response.status} → next`); continue; }
@@ -730,7 +761,7 @@ async function rewriteWithFallback(article) {
         if (wc < 150) {
           warn(`  Body too short (${wc} words) — retry...`);
           await sleep(3000);
-          const r2      = await callProvider(provider, SYSTEM_PROMPT, buildPaidPrompt(article));
+          const r2      = await callProvider(provider, sysPrompt, buildPaidPrompt(article));
           if (r2.ok) {
             const d2 = await r2.json();
             const t2 = extractText(provider, d2);
@@ -847,6 +878,12 @@ async function main() {
   if (IS_MISTRAL_BOOST) {
     PROVIDERS = [MISTRAL_BOOST_PROVIDER];
     console.log(`${c.cyan}${c.bold}  ★ MISTRAL BOOST MODE — mistral-small-latest — JSON — 3000 tokens — 20 articles${c.reset}\n`);
+  }
+
+  // Local mode: Ollama with configurable model (set LOCAL_MODEL env var)
+  if (IS_LOCAL) {
+    PROVIDERS = [LOCAL_PROVIDER];
+    console.log(`${c.cyan}${c.bold}  ★ LOCAL MODE — ${LOCAL_MODEL}${c.reset}\n`);
   }
 
   const availableProviders = PROVIDERS.filter(p=>process.env[p.envKey]).map(p=>p.name);
