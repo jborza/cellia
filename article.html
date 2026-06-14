@@ -460,7 +460,7 @@
   <script data-goatcounter="https://cellia.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
-<button class="reading-exit-btn" id="reading-exit-btn">✕ Quitter la lecture</button>
+<button class="reading-exit-btn" id="reading-exit-btn">✕ Exit reading mode</button>
   <div class="ambient"></div>
 
   <!-- ═══ NAVBAR ════ -->
@@ -492,9 +492,9 @@ Back
           </text>
         </svg>
       </a>
-      <button class="nav-lofi-btn" id="lofi-radio-btn" aria-label="Radio lofi — lecture/arrêt" title="Radio lofi">🎙️</button>
-      <button class="nav-lofi-btn nav-lofi-player-btn" id="lofi-player-btn" aria-label="Lecteur lofi" title="Lecteur lofi">📻</button>
-      <button class="nav-prefs-btn" id="cp-trigger" aria-label="Préférences">
+      <button class="nav-lofi-btn" id="lofi-radio-btn" aria-label="Radio lofi — play/stop" title="Radio lofi">🎙️</button>
+      <button class="nav-lofi-btn nav-lofi-player-btn" id="lofi-player-btn" aria-label="Lofi player" title="Lofi player">📻</button>
+      <button class="nav-prefs-btn" id="cp-trigger" aria-label="Preferences">
         <svg width="15" height="15" viewBox="0 0 18 18" fill="none">
           <circle cx="9" cy="9" r="2.5" stroke="currentColor" stroke-width="1.4"/>
           <path d="M9 1.5v2M9 14.5v2M1.5 9h2M14.5 9h2M3.7 3.7l1.4 1.4M12.9 12.9l1.4 1.4M3.7 14.3l1.4-1.4M12.9 5.1l1.4-1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
@@ -504,10 +504,10 @@ Back
   </nav>
 
   <!-- Mini Lecteur Lofi -->
-  <div class="lofi-player" id="lofi-player" role="complementary" aria-label="Lecteur radio lofi">
+  <div class="lofi-player" id="lofi-player" role="complementary" aria-label="Lofi radio player">
     <div class="lofi-top">
       <div class="lofi-badge"><div class="lofi-live-dot" id="lofi-live-dot"></div><span>LIVE</span></div>
-      <button class="lofi-close-btn" id="lofi-close-btn" aria-label="Fermer">✕</button>
+      <button class="lofi-close-btn" id="lofi-close-btn" aria-label="Close">✕</button>
     </div>
     <div class="lofi-station-name" id="lofi-station-name">Lofi Hip-Hop Radio</div>
     <div class="lofi-station-sub"  id="lofi-station-sub">chilling · focus · relax</div>
@@ -515,9 +515,9 @@ Back
       <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
     </div>
     <div class="lofi-controls">
-      <button class="lofi-btn" id="lofi-prev-btn" aria-label="Stream précédent">&#8249;</button>
-      <button class="lofi-btn play-pause" id="lofi-pp-btn" aria-label="Lecture / Pause">▶</button>
-      <button class="lofi-btn" id="lofi-next-btn" aria-label="Stream suivant">&#8250;</button>
+      <button class="lofi-btn" id="lofi-prev-btn" aria-label="Previous stream">&#8249;</button>
+      <button class="lofi-btn play-pause" id="lofi-pp-btn" aria-label="Play / Pause">▶</button>
+      <button class="lofi-btn" id="lofi-next-btn" aria-label="Next stream">&#8250;</button>
       <div class="lofi-vol-wrap">
         <span class="lofi-vol-icon">🔉</span>
         <input class="lofi-vol-slider" id="lofi-vol" type="range" min="0" max="1" step="0.05" value="0.7" aria-label="Volume">
@@ -643,7 +643,7 @@ Back
     function renderArticle(article, allArticles) {
       const wrap = document.getElementById('article-wrap');
       const cat  = article.category || 'web';
-      const CAT_LABELS = { ai:'IA', secu:'Sécu', hardware:'Hardware', maker:'Maker', web:'Web', science:'Science', auto:'Tech' };
+      const CAT_LABELS = { ai:'AI', secu:'Security', hardware:'Hardware', maker:'Maker', web:'Web', science:'Science', auto:'Tech FR' };
 
       // Mise à jour du titre de la page
       document.title = `${article.title} — CelliA`;
@@ -656,7 +656,7 @@ Back
       const relatedHTML = related.length ? `
         <div class="related-section">
           <div class="section-header">
-            <span class="section-title">Sur le même sujet</span>
+            <span class="section-title">Related</span>
             <div class="section-line"></div>
           </div>
           <div class="related-grid">
@@ -687,7 +687,7 @@ Back
             <span class="meta-dot">·</span>
             <span class="article-date">${formatDate(article.date)}</span>
             <span class="meta-dot">·</span>
-            <span class="article-read" id="article-reading-time">${article.readingTime || 1} min de lecture</span>
+            <span class="article-read" id="article-reading-time">${article.readingTime || 1} min read</span>
           </div>
 
           <h1 class="article-title">${safeText(article.title)}</h1>
@@ -716,7 +716,7 @@ Back
                    stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M1.5 1.5h10v13l-5-3.5-5 3.5V1.5z"/>
               </svg>
-              <span id="save-label">Sauvegarder</span>
+              <span id="save-label">Save</span>
             </button>
             <button class="btn-ghost" id="btn-share">
               <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
@@ -748,7 +748,7 @@ Back
 
       function refreshSaveBtn() {
         const saved = isSavedNow();
-        saveLabel.textContent = saved ? 'Sauvegardé ✓' : 'Sauvegarder';
+        saveLabel.textContent = saved ? 'Saved ✓' : 'Save';
         btnSave.style.color   = saved ? 'var(--red)' : '';
         btnSave.style.borderColor = saved ? 'var(--red-dim)' : '';
         svgPath.setAttribute('fill', saved ? 'currentColor' : 'none');
@@ -801,11 +801,11 @@ Back
           // Fallback : copier l'URL dans le presse-papier
           try {
             await navigator.clipboard.writeText(shareUrl);
-            shareLabel.textContent = '✓ Lien copié !';
-            setTimeout(() => { shareLabel.textContent = 'Partager'; }, 2000);
+            shareLabel.textContent = '✓ Link copied!';
+            setTimeout(() => { shareLabel.textContent = 'Share'; }, 2000);
           } catch (e) {
             shareLabel.textContent = 'Error';
-            setTimeout(() => { shareLabel.textContent = 'Partager'; }, 2000);
+            setTimeout(() => { shareLabel.textContent = 'Share'; }, 2000);
           }
         }
       });
@@ -820,7 +820,7 @@ Back
       const words    = rawText.split(' ').filter(w => w.length > 0).length;
       const realTime = Math.max(1, Math.ceil(words / 200));
       const timeEl   = document.getElementById('article-reading-time');
-      if (timeEl) timeEl.textContent = `${realTime} min de lecture`;
+      if (timeEl) timeEl.textContent = `${realTime} min read`;
     }
 
     // ── Chargement ────────────────────────────────────────────────────────

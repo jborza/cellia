@@ -1217,7 +1217,7 @@
       .grid-featured { grid-template-columns: 1fr; }
       .grid-main     { grid-template-columns: 1fr 1fr; }
       .nav-desktop-only { display: none !important; }
-      /* Sur mobile : seulement Tout, IA, Sécu — Gaming et autres via ··· */
+      /* Mobile: only All, AI, Security — Gaming and others via ··· */
       .nav-links .nav-link:not([data-nav="all"]):not([data-nav="ai"]):not([data-nav="secu"]) {
         display: none;
       }
@@ -1291,9 +1291,9 @@
         <input type="text" id="search-input" placeholder="Search..." autocomplete="off">
       </div>
       <div class="nav-links">
-        <a href="#" class="nav-link active" data-nav="all">Tout</a>
-        <a href="#" class="nav-link" data-nav="ai">IA</a>
-        <a href="#" class="nav-link" data-nav="secu">Sécu</a>
+        <a href="#" class="nav-link active" data-nav="all">All</a>
+        <a href="#" class="nav-link" data-nav="ai">AI</a>
+        <a href="#" class="nav-link" data-nav="secu">Security</a>
         <a href="#" class="nav-link nav-desktop-only" data-nav="gaming">Gaming</a>
         <a href="#" class="nav-link nav-desktop-only" data-nav="mobile">Mobile</a>
         <a href="#" class="nav-link nav-desktop-only" data-nav="hardware">Hardware</a>
@@ -1304,29 +1304,29 @@
           🔖 <span class="nav-saved-count" id="nav-saved-count"></span>
         </a>
       </div>
-      <button class="nav-lofi-btn" id="lofi-radio-btn" aria-label="Radio lofi — lecture/arrêt" title="Radio lofi">🎙️</button>
-      <button class="nav-lofi-btn nav-lofi-player-btn" id="lofi-player-btn" aria-label="Afficher/masquer le lecteur lofi" title="Lecteur lofi">📻</button>
-      <button class="nav-prefs-btn" id="cp-trigger" aria-label="Préférences">
+      <button class="nav-lofi-btn" id="lofi-radio-btn" aria-label="Radio lofi — play/stop" title="Radio lofi">🎙️</button>
+      <button class="nav-lofi-btn nav-lofi-player-btn" id="lofi-player-btn" aria-label="Toggle lofi player" title="Lofi player">📻</button>
+      <button class="nav-prefs-btn" id="cp-trigger" aria-label="Preferences">
         <svg width="15" height="15" viewBox="0 0 18 18" fill="none">
           <circle cx="9" cy="9" r="2.5" stroke="currentColor" stroke-width="1.4"/>
           <path d="M9 1.5v2M9 14.5v2M1.5 9h2M14.5 9h2M3.7 3.7l1.4 1.4M12.9 12.9l1.4 1.4M3.7 14.3l1.4-1.4M12.9 5.1l1.4-1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
         </svg>
       </button>
       <!-- Bouton "plus" — visible seulement sur mobile -->
-      <button class="nav-more-btn" id="nav-more-btn" aria-label="Plus de catégories" aria-expanded="false">
+      <button class="nav-more-btn" id="nav-more-btn" aria-label="More categories" aria-expanded="false">
         ···
       </button>
     </div>
   </nav>
 
   <!-- ── Mini Lecteur Lofi ───────────────────────────────────────────── -->
-  <div class="lofi-player" id="lofi-player" role="complementary" aria-label="Lecteur radio lofi">
+  <div class="lofi-player" id="lofi-player" role="complementary" aria-label="Lofi radio player">
     <div class="lofi-top">
       <div class="lofi-badge">
         <div class="lofi-live-dot" id="lofi-live-dot"></div>
         <span>LIVE</span>
       </div>
-      <button class="lofi-close-btn" id="lofi-close-btn" aria-label="Fermer le lecteur">✕</button>
+      <button class="lofi-close-btn" id="lofi-close-btn" aria-label="Close player">✕</button>
     </div>
     <div class="lofi-station-name" id="lofi-station-name">Lofi Hip-Hop Radio</div>
     <div class="lofi-station-sub" id="lofi-station-sub">chilling · focus · relax</div>
@@ -1335,9 +1335,9 @@
       <span></span><span></span><span></span>
     </div>
     <div class="lofi-controls">
-      <button class="lofi-btn" id="lofi-prev-btn" aria-label="Stream précédent" title="Stream précédent">&#8249;</button>
-      <button class="lofi-btn play-pause" id="lofi-pp-btn" aria-label="Lecture / Pause">▶</button>
-      <button class="lofi-btn" id="lofi-next-btn" aria-label="Stream suivant" title="Stream suivant">&#8250;</button>
+      <button class="lofi-btn" id="lofi-prev-btn" aria-label="Previous stream" title="Previous stream">&#8249;</button>
+      <button class="lofi-btn play-pause" id="lofi-pp-btn" aria-label="Play / Pause">▶</button>
+      <button class="lofi-btn" id="lofi-next-btn" aria-label="Next stream" title="Next stream">&#8250;</button>
       <div class="lofi-vol-wrap">
         <span class="lofi-vol-icon">🔉</span>
         <input class="lofi-vol-slider" id="lofi-vol" type="range" min="0" max="1" step="0.05" value="0.7" aria-label="Volume">
@@ -1358,7 +1358,7 @@
     <a href="#" class="nav-more-link" data-more-nav="science">Science</a>
     <a href="#" class="nav-more-link" data-more-nav="auto">Tech FR</a>
     <a href="#" class="nav-more-link" data-more-nav="saved">
-      🔖 Favoris
+      🔖 Bookmarks
       <span id="nav-more-saved-badge" style="background:var(--red);color:#fff;font-size:9px;font-weight:800;border-radius:99px;padding:1px 5px;display:none"></span>
     </a>
   </div>
@@ -1374,7 +1374,7 @@
   <main class="content-wrap">
     <div class="hero">
       <div class="hero-label" id="hero-label">Daily tech</div>
-      <div class="hero-date" id="hero-date">Chargement...</div>
+      <div class="hero-date" id="hero-date">Loading...</div>
       <div class="hero-sub" id="hero-sub">Tech news rewritten by AI</div>
     </div>
 
@@ -1401,7 +1401,7 @@
     </div>
 
     <div class="section-header">
-      <span class="section-title">À la une</span>
+      <span class="section-title">Featured</span>
       <div class="section-line"></div>
     </div>
 
@@ -1412,7 +1412,7 @@
     </div>
 
     <div class="section-header" style="margin-top:8px">
-      <span class="section-title">Toutes les actus</span>
+      <span class="section-title">All news</span>
       <div class="section-line"></div>
       <span id="article-count" style="font-size:11px;color:var(--text-dimmer);font-weight:600"></span>
     </div>
@@ -1430,13 +1430,13 @@
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
           <path d="M7 2v10M2 7l5 5 5-5"/>
         </svg>
-        Voir plus d'articles
+        View more
       </button>
     </div>
   </main>
 
   <!-- Bouton retour en haut -->
-  <button class="btn-top" id="btn-top" aria-label="Retour en haut">
+  <button class="btn-top" id="btn-top" aria-label="Back to top">
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
       <path d="M3 10l5-5 5 5"/>
     </svg>
@@ -1451,10 +1451,10 @@
       <a href="https://github.com/nbbou81000" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
     <p>
-      Agrégateur d'actualités tech généré par IA &mdash;
-      Réalisé en no-code avec <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">Claude</a>
+      AI-generated tech news aggregator &mdash;
+      Built no-code with <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">Claude</a>
     </p>
-    <p>&copy; 2026 Nicolas Bouteiller &mdash; CelliA &mdash; Mis à jour à <span id="footer-time">—</span></p>
+    <p>&copy; 2026 Nicolas Bouteiller &mdash; CelliA &mdash; Updated at <span id="footer-time">—</span></p>
   </footer>
 
   <!-- ═══ SCRIPTS ══════════════════════════════════════════════════════════ -->
@@ -1462,7 +1462,7 @@
   <script>
     // ── Constantes ─────────────────────────────────────────────────────────
     const FEED_URL    = 'dist/articles.json';
-    const CAT_LABELS  = { all:'Tout', ai:'IA', secu:'Sécu', hardware:'Hardware', gaming:'Gaming', mobile:'Mobile', maker:'Maker', web:'Web', science:'Science', auto:'Tech' };
+    const CAT_LABELS  = { all:'All', ai:'AI', secu:'Security', hardware:'Hardware', gaming:'Gaming', mobile:'Mobile', maker:'Maker', web:'Web', science:'Science', auto:'Tech FR' };
 
     let allArticles   = [];
     let activeFilter  = 'all';
@@ -1473,10 +1473,10 @@
       const diff = Date.now() - new Date(iso).getTime();
       const h    = Math.floor(diff / 3600000);
       const m    = Math.floor(diff / 60000);
-      if (h >= 24) return `${Math.floor(h/24)}j`;
+      if (h >= 24) return `${Math.floor(h/24)}d`;
       if (h >= 1)  return `${h}h`;
       if (m >= 1)  return `${m} min`;
-      return 'à l\'instant';
+      return 'just now';
     }
 
     function isFresh(iso) { // < 1h → pulsation rouge
@@ -1494,9 +1494,9 @@
       const msDay  = 86400000;
       const dayOf  = t => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
       const diff   = dayOf(now) - dayOf(d);
-      if (diff === 0)      return 'Aujourd\'hui';
-      if (diff === msDay)  return 'Hier';
-      return d.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long' });
+      if (diff === 0)      return 'Today';
+      if (diff === msDay)  return 'Yesterday';
+      return d.toLocaleDateString('en-US', { weekday:'long', day:'numeric', month:'long' });
     }
 
     function getFaviconUrl(source) {
@@ -1560,8 +1560,8 @@
           </div>
           <button class="card-bookmark ${isSaved(article.id) ? 'saved' : ''}"
                   data-bookmark="${article.id}"
-                  title="${isSaved(article.id) ? 'Retirer des favoris' : 'Sauvegarder pour plus tard'}"
-                  aria-label="${isSaved(article.id) ? 'Retirer des favoris' : 'Sauvegarder'}">
+                  title="${isSaved(article.id) ? 'Remove from bookmarks' : 'Save for later'}"
+                  aria-label="${isSaved(article.id) ? 'Remove from bookmarks' : 'Save'}">
             <svg width="13" height="13" viewBox="0 0 13 16" fill="${isSaved(article.id) ? 'currentColor' : 'none'}"
                  stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M1.5 1.5h10v13l-5-3.5-5 3.5V1.5z"/>
@@ -1573,13 +1573,13 @@
             <img class="card-favicon" src="${getFaviconUrl(article.source)}" alt="" onerror="this.style.display='none'" loading="lazy">
             <span class="card-source">${safeText(article.source)}</span>
             <span class="card-dot">·</span>
-            ${fresh ? '<span class="fresh-dot" title="Publié il y a moins d\'une heure"></span>' : ''}
+            ${fresh ? '<span class="fresh-dot" title="Published less than an hour ago"></span>' : ''}
             <span class="card-time">${timeStr}</span>
           </div>
           <h2 class="card-title">${safeText(article.title)}</h2>
           <p class="card-summary">${safeText(article.summary || article.snippet || '')}</p>
           <div class="card-footer">
-            <span class="card-read">${article.readingTime || 1} min de lecture</span>
+            <span class="card-read">${article.readingTime || 1} min read</span>
             <span class="card-arrow">→</span>
           </div>
         </div>
@@ -1591,7 +1591,7 @@
         e.stopPropagation();
         const added = toggleSaved(article.id);
         btn.classList.toggle('saved', added);
-        btn.title = added ? 'Retirer des favoris' : 'Sauvegarder pour plus tard';
+        btn.title = added ? 'Remove from bookmarks' : 'Save for later';
         // Mettre à jour l'icône (pleine ou vide)
         btn.querySelector('svg').setAttribute('fill', added ? 'currentColor' : 'none');
         // Animation pop
@@ -1707,13 +1707,13 @@
     // ── Hero ───────────────────────────────────────────────────────────────
     function updateHero(generatedAt, count) {
       const d = new Date(generatedAt);
-      const dateStr = d.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
-      const timeStr = d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+      const dateStr = d.toLocaleDateString('en-US', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+      const timeStr = d.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
 
       document.getElementById('hero-date').textContent =
         dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
       document.getElementById('hero-sub').textContent  =
-        `${count} article${count>1?'s':''} · Mis à jour à ${timeStr}`;
+        `${count} article${count>1?'s':''} · Updated at ${timeStr}`;
       document.getElementById('footer-time').textContent = timeStr;
     }
 
@@ -1731,13 +1731,13 @@
         updateMoreBtn();
         renderGrid();
 
-        document.getElementById('hero-label').textContent = '● En direct';
+        document.getElementById('hero-label').textContent = '● Live';
       } catch (e) {
         document.getElementById('grid-main').innerHTML = `
           <div class="state-message">
             <span class="state-icon">⚡</span>
-            <h3>Données non disponibles</h3>
-            <p>Lance <code>node scripts/fetch.js</code> pour générer les articles, puis déploie sur Netlify.</p>
+            <h3>Data unavailable</h3>
+            <p>Run <code>node scripts/fetch.js</code> to generate articles, then deploy to Netlify.</p>
           </div>`;
         document.getElementById('grid-featured').innerHTML = '';
         document.getElementById('hero-date').textContent = 'CelliA';
@@ -1796,7 +1796,7 @@
       }
     }
 
-    // Synchroniser aussi quand on clique sur les liens principaux (Tout/IA/Sécu)
+    // Also sync when clicking main nav links (All/AI/Security)
     document.querySelectorAll('[data-nav]').forEach(link => {
       link.addEventListener('click', e => {
         e.preventDefault();
@@ -1818,7 +1818,7 @@
       // Pas de scroll forcé — l'utilisateur reste là où il est
     });
 
-    // ── Retour en haut ─────────────────────────────────────────────────────
+    // ── Back to top ─────────────────────────────────────────────────────
     const btnTop = document.getElementById('btn-top');
     window.addEventListener('scroll', () => {
       btnTop.classList.toggle('visible', window.scrollY > 300);
@@ -1924,7 +1924,7 @@
 
     async function deleteArticle(articleId, cardEl) {
       const title = cardEl.querySelector('.card-title')?.textContent?.trim() || articleId;
-      if (!confirm(`Supprimer cet article ?\n\n"${title}"\n\nID : ${articleId}\n\nCette action est irréversible.`)) return;
+      if (!confirm(`Delete this article?\n\n"${title}"\n\nID: ${articleId}\n\nThis action is irreversible.`)) return;
 
       const token = getAdminToken();
       if (!token) return;
@@ -1954,16 +1954,16 @@
           setTimeout(() => cardEl.remove(), 380);
         } else if (res.status === 401 || res.status === 403) {
           sessionStorage.removeItem('cellia-admin-token');
-          alert('Token invalide ou droits insuffisants.\nVérifie les permissions (Actions write + Contents write) et réessaie.');
-          if (btn) { btn.textContent = '❌ Supprimer'; btn.disabled = false; }
+          alert('Invalid or insufficient token.\nCheck permissions (Actions write + Contents write) and try again.');
+          if (btn) { btn.textContent = '❌ Delete'; btn.disabled = false; }
         } else {
           const body = await res.text();
           alert(`GitHub error ${res.status}:\n${body.slice(0, 200)}`);
-          if (btn) { btn.textContent = '❌ Supprimer'; btn.disabled = false; }
+          if (btn) { btn.textContent = '❌ Delete'; btn.disabled = false; }
         }
       } catch (e) {
         alert(`Network error: ${e.message}`);
-        if (btn) { btn.textContent = '❌ Supprimer'; btn.disabled = false; }
+        if (btn) { btn.textContent = '❌ Delete'; btn.disabled = false; }
       }
     }
 
@@ -1973,8 +1973,8 @@
       const target    = imageWrap || cardEl;
       const btn = document.createElement('button');
       btn.className = 'btn-delete-admin';
-      btn.textContent = '❌ Supprimer';
-      btn.setAttribute('aria-label', `Supprimer l'article ${articleId}`);
+      btn.textContent = '❌ Delete';
+      btn.setAttribute('aria-label', `Delete article ${articleId}`);
       btn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); deleteArticle(articleId, cardEl); });
       target.appendChild(btn);
     }
