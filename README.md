@@ -84,6 +84,24 @@ node fetch.js
 
 The script automatically falls through providers if one rate-limits. No paid keys or accounts required.
 
+### Local LLM (Ollama)
+
+```bash
+# Make sure Ollama is running (https://ollama.com)
+# Set the model name — defaults to qwen3.5:9b if unset
+
+# PowerShell
+$env:LOCAL_MODEL="llama3.2:3b"
+
+# bash
+export LOCAL_MODEL="llama3.2:3b"
+
+# Run with local model (no API keys needed)
+node fetch.js --dev
+```
+
+The script hits `http://localhost:11434/v1/chat/completions` (Ollama's OpenAI-compatible endpoint). It auto-detects local mode, uses a lighter prompt optimized for smaller models, and adjusts article lengths accordingly.
+
 ## Architecture
 
 ![Architecture CelliA](./architecture.svg)
