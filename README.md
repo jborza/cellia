@@ -5,9 +5,9 @@
 ---
 
 ## 💡 The Concept
-**CelliA** is an entirely automated technical media experiment, running smoothly with no database, no paid servers, and zero daily human maintenance. 
+**CelliA** is an entirely automated technical media experiment, running smoothly with no database, no paid servers, and zero daily human maintenance.
 
-The site auto-updates **5 times a day** by scouting for gems across English and French tech communities (Hacker News, r/selfhosted, r/LocalLLaMA, independent blogs). It then leverages the power of LLMs to translate, summarize, and craft articles of around 300 words with a curious, geeky tone.
+The site auto-updates **5 times a day** by scouting for gems across English tech communities (Hacker News, r/selfhosted, r/LocalLLaMA, independent blogs). It then leverages the power of LLMs to summarize and craft articles of around 300 words with a curious, geeky tone.
 
 To top it all off, it features a **built-in Lofi Radio** with a mini-player to accompany your reading sessions.
 
@@ -22,17 +22,20 @@ This project is carefully designed to strictly respect GitHub's Fair Use limits,
 *   **Multi-API Resilience (Fallback System):** To bypass the strict rate limits of free tiers, the script implements a smart cascading fallback chain:
     $$\text{Groq} \longrightarrow \text{Mistral AI} \longrightarrow \text{Google Gemini}$$
     If an API gets rate-limited or fails, the next one automatically takes over to ensure the article gets published.
+*   **Local LLM Support:** Run entirely offline by setting the `LOCAL_MODEL` environment variable (e.g. `qwen3.5:9b`). The script will use Ollama's OpenAI-compatible endpoint at `http://localhost:11434/v1/chat/completions`, with a dedicated compact prompt optimized for local models. No API keys needed.
 
 ### ⚙️ Advanced Workflow Options
 The GitHub Actions workflow also includes optional toggles:
 *   **Paid API Mode:** A simple toggle to switch to paid API tiers in order to scrape more sources and generate longer content.
 *   **Deep-Dive Article Mode:** An option to generate comprehensive, in-depth technical long-forms utilizing up to 6,000 tokens.
+*   **Local Mode:** Set `LOCAL_MODEL` to any Ollama model name to run the entire pipeline on your own hardware — ideal for privacy, experimentation, and cutting API costs to zero.
 
 ---
 
 ## 📻 Key Features
 *   **Targeted Scraping:** Monitors over 20 high-quality sources focused on software tinkering, home automation, self-hosting, and AI.
 *   **Optimized AI Writing:** Generates condensed, crystal-clear articles free of useless fluff or corporate jargon.
+*   **Local LLM Support:** Run with any Ollama model — the pipeline auto-detects local mode, uses a lighter system prompt, and adjusts article length for smaller models.
 *   **Cosy Lofi Player:** 
     *   `🎙️ Radio` button to instantly stream music in the background (perfect for mobile).
     *   `📻 Player` button to toggle a modern, minimalist mini-player widget (Desktop).
@@ -43,68 +46,51 @@ The GitHub Actions workflow also includes optional toggles:
 
 ## 🔒 Security & Deployment
 
-While the repository and code are completely public, all API keys used for content generation are tightly secured using **GitHub Actions Secrets** (`MISTRAL_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`). 
+While the repository and code are completely public, all API keys used for content generation are tightly secured using **GitHub Actions Secrets** (`MISTRAL_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`). In local mode, no keys are required at all.
 
+---
 
+## 🚀 Running Locally
+
+```bash
+git clone https://github.com/nbbou81000/cellia.git
+cd cellia/scripts
+npm install
+```
+
+Get a free API key from any of these and set it as an environment variable:
+
+| Provider | Key | Get It |
+|---|---|---|
+| Groq | `GROQ_API_KEY` | console.groq.com |
+| Mistral AI | `MISTRAL_API_KEY` | console.mistral.ai |
+| Google Gemini | `GEMINI_API_KEY` | aistudio.google.com |
+
+Then run:
+
+```bash
+# Set your key (Windows PowerShell)
+$env:GROQ_API_KEY="gsk_..."
+
+# Set your key (macOS / Linux)
+export GROQ_API_KEY="gsk_..."
+
+# Run — --dev limits to 3 articles for testing
+node fetch.js --dev
+
+# Full run (10 articles, 5 per category max)
+node fetch.js
+```
+
+The script automatically falls through providers if one rate-limits. No paid keys or accounts required.
 
 ## Architecture
 
-
-
 ![Architecture CelliA](./architecture.svg)
 
------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-# 🤖 CelliA — Média Tech & Bidouille 100% Autonome
-
-> **Découvrir le site en direct :** [👉 Accéder à CelliA](https://nbbou81000.github.io/cellia/) 
-
 ---
 
-## 💡 Le Concept
-**CelliA** est une expérience de média technique entièrement automatisé, sans base de données, sans serveur payant, et sans maintenance humaine quotidienne. 
+## ⭐ Support the Project
+If you like the idea or find this architecture useful for your own projects, feel free to leave a **Star** on the repo — it's always appreciated!
 
-Le site s'auto-alimente **5 fois par jour** en allant dénicher des pépites sur le web anglophone et francophone (Hacker News, r/selfhosted, r/LocalLLaMA, blogs indépendants), puis utilise la puissance des LLM pour traduire, synthétiser et rédiger des articles de ~300 mots au ton "geek et curieux".
-
-Le tout inclut une **Radio Lofi intégrée** avec mini-lecteur pour accompagner vos lectures.
-
----
-
-## 🛠️ L'Architecture (Ou comment tourner à 0 €)
-
-Ce projet est conçu pour respecter scrupuleusement les limites d'usage équitable (*Fair Use*) de GitHub et prouve qu'on peut créer un agent IA autonome de production de manière totalement gratuite :
-
-*   **Infrastructure :** 100% [GitHub Pages](https://pages.github.com/) pour l'hébergement statique et performant.
-*   **Orchestration :** Un workflow [GitHub Actions](https://github.com/features/actions) (`cron`) se déclenche 5 fois par jour pour exécuter le script de scraping et de génération. Le job prend environ 5 minutes par exécution.
-*   **Résilience Multi-API (Le Fallback) :** Pour contourner les limitations de requêtes (*Rate Limits*) des forfaits gratuits, le script utilise un système de cascade intelligent :
-    $$\text{Groq} \longrightarrow \text{Mistral AI} \longrightarrow \text{Google Gemini}$$
-    Si une API sature ou échoue, la suivante prend automatiquement le relais pour garantir la publication de l'article.
-Option à cocher dans les github actions pour utiliser une API payante afin de scrapper plus de sources et écrire des articles plus longs.
-Autre option pour écrire un article de fond, avec utilisation de 6000 tokens.
----
-
-## 📻 Fonctionnalités Clés
-*   **Scraping ciblé :** Analyse de plus de 20 sources axées bidouille logicielle, domotique, auto-hébergement et IA.
-*   **Écriture IA optimisée :** Génération d'articles condensés, clairs et sans jargon inutile.
-*   **Lecteur Lofi Cosy :** 
-    *   Bouton `🎙️ Radio` pour lancer la musique en tâche de fond (idéal sur mobile).
-    *   Bouton `📻 Player` pour afficher un mini-lecteur moderne et discret (Desktop).
-    *   État persistant (via `localStorage`) pour retrouver sa musique d'une session à l'autre.
-    *   Flux de secours intégrés (*Open.FM Lofi* & *I Love Radio*).
-
----
-
-## 🔒 Sécurité & Déploiement
-
-Le code est entièrement public, mais les clés d'API utilisées pour la génération de contenu sont sécurisées de manière étanche via les **GitHub Actions Secrets** (`MISTRAL_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`). 
-
----
-
-## ⭐ Soutenir le projet
-Si vous aimez l'idée ou si vous vous inspirez de cette architecture pour vos propres projets, n'hésitez pas à laisser une **étoile (Star)** sur ce dépôt, ça fait toujours plaisir !
-
-*Développé avec passion par un passionné de bidouille.*
+*Built with passion by a tinkering enthusiast.*
