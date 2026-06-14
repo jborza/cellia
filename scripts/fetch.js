@@ -13,8 +13,8 @@ const IS_MISTRAL_BOOST  = process.env.USE_MISTRAL_BOOST === 'true';
 const MAX_ARTICLES = IS_DEV ? 3 : IS_PAID || IS_FOND ? 15 : IS_KORBEN ? 20 : IS_MISTRAL_BOOST ? 15 : 10;
 const WINDOW_HOURS = IS_KORBEN ? 24 : 48;
 
-// ─── Providers IA ─────────────────────────────────────────────────────────────
-// Déclaré en `let` — overridé en mode payant dans main()
+// ─── AI Providers ─────────────────────────────────────────────────────────────
+// Declared as `let` — overridden in paid mode in main()
 let PROVIDERS = [
   {
     name:      'Mistral',
@@ -59,7 +59,7 @@ const MISTRAL_BOOST_PROVIDER = {
   jsonMode:  true,  // active response_format: json_object
 };
 
-// ─── Mots-clés éphéméride Wikipedia ──────────────────────────────────────────
+// ─── Wikipedia ephemeris keywords ────────────────────────────────────────────
 const EPHEMERIS_KEYWORDS = [
   'computer','processor','microchip','transistor','semiconductor','microprocessor',
   'integrated circuit','circuit','chip','ram','hard disk','floppy','cd-rom','dvd',
@@ -76,12 +76,12 @@ const EPHEMERIS_KEYWORDS = [
   'inventor','invention','patent','laboratory','engineer','cloud','hardware',
 ];
 
-const MONTHS_FR = [
-  'janvier','février','mars','avril','mai','juin',
-  'juillet','août','septembre','octobre','novembre','décembre',
+const MONTHS_EN = [
+  'January','February','March','April','May','June',
+  'July','August','September','October','November','December',
 ];
 
-// ─── Logs ANSI ────────────────────────────────────────────────────────────────
+// ─── ANSI logging ─────────────────────────────────────────────────────────────
 const c = {
   reset:'\x1b[0m', green:'\x1b[32m', yellow:'\x1b[33m', red:'\x1b[31m',
   blue:'\x1b[34m', dim:'\x1b[2m',    bold:'\x1b[1m',    cyan:'\x1b[36m',
@@ -93,7 +93,7 @@ const err  = msg => console.log(`${c.red}✗${c.reset} ${msg}`);
 const dim  = msg => IS_DEV && console.log(`${c.dim}  ${msg}${c.reset}`);
 const info = msg => console.log(`${c.cyan}  →${c.reset} ${msg}`);
 
-// ─── Images Unsplash ──────────────────────────────────────────────────────────
+// ─── Unsplash images ──────────────────────────────────────────────────────────
 const UNSPLASH_FALLBACK = {
   ai:       ['1677442135703-1787eea5ce01','1620712943543-bcc4688e7485'],
   secu:     ['1526374965328-7f61d4dc18c5','1510511459019-5dda7724fd87'],
@@ -118,7 +118,7 @@ function cleanText(html) {
     .replace(/\s+/g,' ').trim();
 }
 
-// Normalise une URL d'image : gère les URLs protocol-relative et filtre les non-HTTP
+// Normalize an image URL: handle protocol-relative URLs and filter non-HTTP
 function normalizeImgUrl(url) {
   if (!url) return null;
   url = url.trim();
@@ -154,15 +154,15 @@ function extractImage(item) {
     || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
   if (ogMatch?.[1]) return normalizeImgUrl(ogMatch[1]);
 
-  // Première <img> dans le contenu
+  // First <img> in the content
   const imgMatch = html.match(/<img[^>]+src=["']([^"']+)["']/i);
   if (imgMatch?.[1]) return normalizeImgUrl(imgMatch[1]);
 
   return null;
 }
 
-// Scoring : compte le nombre de mots-clés trouvés par catégorie → la plus haute gagne
-// Bien meilleur que le "premier match" qui favorisait les catégories en tête de liste
+// Scoring: count keywords found per category → highest wins
+// Much better than "first match" which favored categories at the top of the list
 const detectCategory = (text, kws) => {
   const l = text.toLowerCase();
   let bestCat = 'web', bestScore = 0;
@@ -176,7 +176,7 @@ const detectCategory = (text, kws) => {
 const extractDomain = url => { try { return new URL(url).hostname.replace(/^www\./,''); } catch { return url; } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// ─── fetchWithTimeout (Promise.race — fiable même si AbortController échoue) ─
+// ─── fetchWithTimeout (Promise.race — reliable even if AbortController fails) ─
 function fetchWithTimeout(url, opts, ms) {
   return Promise.race([
     fetch(url, opts),
@@ -184,7 +184,7 @@ function fetchWithTimeout(url, opts, ms) {
   ]);
 }
 
-// ─── Calcul temps de lecture réel ────────────────────────────────────────────
+// ─── Calculate real reading time ─────────────────────────────────────────────
 function calcReadingTime(body) {
   const text  = (body || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const words = text.split(' ').filter(w => w.length > 0).length;
@@ -192,25 +192,25 @@ function calcReadingTime(body) {
 }
 
 // ─── Mode FOND : scorer les articles et choisir le meilleur ──────────────────
-async function scorerMeilleurArticle(articles) {
+async function scoreBestArticle(articles) {
   const PAID_KEY = process.env.GEMINI_PAID_API_KEY;
-  if (!PAID_KEY) throw new Error('GEMINI_PAID_API_KEY manquante pour le mode fond');
+  if (!PAID_KEY) throw new Error('GEMINI_PAID_API_KEY missing for feature mode');
 
-  const liste = articles.map((a, i) =>
+  const list = articles.map((a, i) =>
     `${i}. ${a.title}\n   ${(a.snippet||'').replace(/<[^>]+>/g,' ').slice(0,180).trim()}`
   ).join('\n\n');
 
-  const prompt = `Tu es un éditeur tech senior français réputé.
-Voici ${articles.length} articles candidats (titre + extrait) :
+  const prompt = `You are a seasoned senior tech editor.
+Here are ${articles.length} candidate articles (title + excerpt):
 
-${liste}
+${list}
 
-Ta mission : identifier l'article le plus propice à un grand reportage de fond.
-Critères : originalité, profondeur potentielle, impact sociétal ou technique durable, intérêt journalistique réel.
-À ÉVITER : bon plan, promo, rumeur sans substance, simple mise à jour logicielle.
-FAVORISER : découverte importante, analyse de tendance de fond, enjeu technologique majeur, sujet qui mérite contexte et investigation.
+Your mission: identify the article with the most potential for a great in-depth feature story.
+Criteria: originality, depth potential, lasting societal or technical impact, real journalistic value.
+AVOID: deals, promos, baseless rumors, simple software update announcements.
+PREFER: important discoveries, deep trend analysis, major technological stakes, topics that deserve context and investigation.
 
-Réponds UNIQUEMENT avec le numéro de l'article (entre 0 et ${articles.length-1}), rien d'autre.`;
+Reply ONLY with the article number (between 0 and ${articles.length-1}), nothing else.`;
 
   const body = JSON.stringify({
     contents: [{ role:'user', parts:[{ text: prompt }] }],
@@ -228,34 +228,34 @@ Réponds UNIQUEMENT avec le numéro de l'article (entre 0 et ${articles.length-1
   return idx;
 }
 
-// ─── Mode FOND : réécriture longue forme ─────────────────────────────────────
-async function rewriteFond(article) {
+// ─── FEATURE mode: long-form rewrite ─────────────────────────────────────────
+async function rewriteFeatureArticle(article) {
   const PAID_KEY = process.env.GEMINI_PAID_API_KEY;
 
-  const prompt = `Tu es Korben, le blogueur tech français légendaire depuis plus de 20 ans.
-Tu vas écrire un GRAND ARTICLE DE FOND exceptionnel sur ce sujet. Pas un simple résumé : une véritable exploration journalistique.
+  const prompt = `You are Korben, the legendary tech blogger for over 20 years.
+You are about to write an outstanding IN-DEPTH FEATURE ARTICLE on this topic. Not a simple summary — real journalistic exploration.
 
-SUJET : ${article.title}
-SOURCE : ${article.source}
-TEXTE ORIGINAL :
+TOPIC: ${article.title}
+SOURCE: ${article.source}
+ORIGINAL TEXT:
 ${(article.fullText || article.snippet || '').slice(0, 4000)}
 
-CONSIGNES IMPÉRATIVES :
-- Longueur : 1500 mots MINIMUM, vise 2000 mots
-- Structure avec 5 à 7 sections titrées en <h2>
-- SECTION 1 : Accroche percutante et inattendue (pas "Introduction", pas de résumé bateau)
-- SECTION 2 : Contexte et historique (d'où ça vient, comment on en est arrivé là)
-- SECTION 3 : Analyse technique ou factuelle approfondie (avec détails concrets)
-- SECTION 4 : Enjeux réels et implications pratiques (pour qui, pourquoi ça change quelque chose)
-- SECTION 5 : Exemples concrets, anecdotes, comparaisons parlantes
-- SECTION 6 (optionnel) : Ce que les autres ne disent pas, ton angle original
-- SECTION FINALE : Ta vision personnelle, ce qui va se passer ensuite
-- Style Korben : direct, passionné, humour geek discret, vulgarisation sans condescendance, références pop culture ou cinéma si pertinent
-- Écris en HTML pur : <h2>, <p>, <strong>, <em>, <ul><li> — SANS balises markdown, SANS bloc de code
-- Langue : français impeccable
-- Le titre de l'article sera fourni séparément, ne le répète pas en début de corps
+MANDATORY INSTRUCTIONS:
+- Length: 1500 words MINIMUM, aim for 2000 words
+- Structure with 5 to 7 sections in <h2>
+- SECTION 1: Punchy, unexpected hook (not "Introduction", not a generic summary)
+- SECTION 2: Context and history (where it comes from, how we got here)
+- SECTION 3: In-depth technical or factual analysis (with concrete details)
+- SECTION 4: Real stakes and practical implications (for whom, why it matters)
+- SECTION 5: Real examples, anecdotes, relatable comparisons
+- SECTION 6 (optional): What others aren't saying — your original angle
+- FINAL SECTION: Your personal take, what happens next
+- Korben style: direct, passionate, subtle geek humor, explains without condescension, pop culture or movie references where relevant
+- Write in pure HTML: <h2>, <p>, <strong>, <em>, <ul><li> — NO markdown, NO code blocks
+- Language: flawless English
+- The article title will be provided separately, don't repeat it at the start of the body
 
-Génère l'article maintenant :`;
+Generate the article now:`;
 
   const bodyPayload = JSON.stringify({
     contents: [{ role:'user', parts:[{ text: prompt }] }],
@@ -265,10 +265,10 @@ Génère l'article maintenant :`;
     `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${PAID_KEY}`,
     { method:'POST', headers:{'Content-Type':'application/json'}, body: bodyPayload, signal: AbortSignal.timeout(120000) }
   );
-  if (!resp.ok) throw new Error(`Fond HTTP ${resp.status}`);
+  if (!resp.ok) throw new Error(`Feature HTTP ${resp.status}`);
   const data  = await resp.json();
   const text  = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  if (!text) throw new Error('Réponse fond vide');
+  if (!text) throw new Error('Empty feature response');
   return text.trim();
 }
 async function fetchFeedRss2Json(source, keywords, config) {
@@ -279,7 +279,7 @@ async function fetchFeedRss2Json(source, keywords, config) {
     }, 10000);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    if (data.status !== 'ok') throw new Error(`API: ${data.message || 'erreur inconnue'}`);
+    if (data.status !== 'ok') throw new Error(`API: ${data.message || 'unknown error'}`);
 
     const now = Date.now(), windowMs = WINDOW_HOURS * 3600 * 1000, items = [];
     for (const item of data.items || []) {
@@ -306,7 +306,7 @@ async function fetchFeedRss2Json(source, keywords, config) {
     dim(`  [proxy] ${source.url} → ${items.length} items`);
     return items;
   } catch (e) {
-    warn(`Proxy rss2json échoué : ${source.url} — ${e.message}`);
+    warn(`Proxy rss2json failed: ${source.url} — ${e.message}`);
     return [];
   }
 }
@@ -331,7 +331,7 @@ async function fetchFeed(source, keywords, config) {
   });
   let feed;
   try { feed = await parser.parseURL(source.url); }
-  catch(e) { warn(`Flux indisponible : ${source.url} — ${e.message}`); return []; }
+  catch(e) { warn(`Feed unavailable: ${source.url} — ${e.message}`); return []; }
 
   const now = Date.now(), windowMs = WINDOW_HOURS*3600*1000, items = [];
   for (const item of feed.items||[]) {
@@ -402,74 +402,69 @@ async function fetchFullText(article) {
 }
 
 // ─── Prompts ──────────────────────────────────────────────────────────────────
-const SYSTEM_PROMPT = `Tu incarnes Korben (korben.info), le blogueur tech français culte depuis 20 ans.
+const SYSTEM_PROMPT = `You are Korben (korben.info), the cult-favorite tech blogger for over 20 years.
 
-STYLE :
-- Familier et complice, comme si tu parlais à des potes geeks — mais pas vulgaire
-- Mélange les longueurs de phrases : quelques courtes percutantes, des moyennes, des plus développées. Jamais dix phrases ultra-courtes d'affilée.
-- Évite les locutions isolées en rafale : "Clair.", "La loose.", "Voilà.", "Beau boulot." seuls sur une ligne — c'est une technique à utiliser avec parcimonie, pas systématiquement
-- "les gars", "bref", "du coup", "franchement", "clairement", "en gros" : utilise-les naturellement, pas à chaque phrase
-- Apartés entre parenthèses pour les blagues ou précisions (comme ça)
-- Avis tranché et personnel — tu n'es pas neutre
-- Humour sec et ironie légère, jamais lourd ni forcé
-- Quand c'est impressionnant tu le dis, quand c'est du flan tu le démontes
+STYLE:
+- Casual and conversational, like you're talking to fellow geeks — but not vulgar
+- Mix up sentence lengths: some short punchy ones, some medium, some longer. Never ten ultra-short sentences in a row.
+- Avoid isolated one-liners in rapid fire: "Right.", "Yikes.", "There you go.", "Nice one." alone on a line — use that technique sparingly
+- "folks", "anyway", "honestly", "basically", "long story short": use them naturally, not every sentence
+- Parenthetical asides for jokes or clarifications (like this)
+- Strong personal opinions — you're not neutral
+- Dry humor and light irony, never heavy-handed
+- When something's impressive say it, when it's BS call it out
 
-TUTOIEMENT INTERDIT :
-- N'utilise JAMAIS "tu", "te", "ton", "ta", "tes" pour t'adresser au lecteur
-- Utilise "vous" ou reformule sans pronom direct ("les gars, vous voyez le truc ?", "on peut se demander si...")
-- Le "tu" ne s'adresse qu'aux personnes citées dans l'article (un développeur, une entreprise), jamais au lecteur
+NEVER:
+- "It should be noted", "In the context of", "It is important to highlight"
+- Cold, neutral journalistic tone
+- Overly formal or corporate language
+- Boring conclusion like "In conclusion, we can say that…"`;
 
-JAMAIS :
-- "Il convient de noter", "Dans le cadre de", "Il est important de souligner"
-- Ton journalistique froid et neutre
-- Anglais sauf noms propres tech (GPU, CPU, API…)
-- Conclusion bateau type "En conclusion, nous pouvons dire que…"`;
-
-// Prompt mode GRATUIT — format texte avec |||BODY|||
+// Free mode prompt — text format with |||BODY|||
 function buildFreePrompt(article) {
-  return `Réécris cet article dans le style de Korben.
+  return `Rewrite this article in the style of Korben.
 
-RÈGLES :
-- Traduis et réécris intégralement en français
-- Corps : 280 à 380 mots — vrai article, pas un résumé
-- Utilise 1 ou 2 <h2> pour structurer si pertinent
-- HTML : <p>, <h2>, <strong> UNIQUEMENT
-- Termine toujours tes phrases
+RULES:
+- Rewrite entirely in English, Korben style
+- Body: 280 to 380 words — a real article, not a summary
+- Use 1 or 2 <h2> for structure if relevant
+- HTML: <p>, <h2>, <strong> ONLY
+- Always finish your sentences
 
-FORMAT EXACT :
-TITRE_FR: [titre percutant, max 90 caractères]
-ACCROCHE: [1 phrase max, 20 mots, punchy]
+EXACT FORMAT:
+TITLE: [catchy title, max 90 chars]
+HOOK: [1 sentence max, 20 words, punchy]
 |||BODY|||
-[corps HTML complet]
+[full HTML body]
 
-SOURCE :
-Titre : ${article.title}
-Source : ${article.source}
-Contenu : ${article.fullText||article.snippet}`;
+SOURCE:
+Title: ${article.title}
+Source: ${article.source}
+Content: ${article.fullText||article.snippet}`;
 }
 
-// Prompt mode PAYANT — format JSON, articles longs et structurés
+// Paid mode prompt — JSON format, long structured articles
 function buildPaidPrompt(article) {
-  return `Réécris cet article INTÉGRALEMENT dans le style de Korben.
+  return `Rewrite this article ENTIRELY in the style of Korben.
 
-RÈGLES :
-- Traduis et réécris en français, style Korben : direct, geek, complice, avis tranché
-- Le "body" doit faire entre 350 et 500 mots — vrai article de fond, pas un résumé
-- Structure l'article avec 2 ou 3 <h2> pour guider la lecture
-- Utilise <p>, <h2>, <strong> uniquement. Pas d'autres balises.
-- L'accroche : une seule phrase punchy, max 25 mots
-- Le titre : accrocheur, en français, max 90 caractères
-- Donne ton analyse personnelle : contexte, enjeux, ce que ça change vraiment
+RULES:
+- Rewrite in English, Korben style: direct, geeky, conversational, strong opinions
+- The "body" should be between 350 and 500 words — real in-depth article, not a summary
+- Structure the article with 2 or 3 <h2> to guide the reading
+- Use <p>, <h2>, <strong> only. No other tags.
+- The hook: a single punchy sentence, max 25 words
+- The title: catchy, in English, max 90 chars
+- Give your personal analysis: context, stakes, what it really changes
 
-FORMAT JSON — CRITIQUE :
-- Réponds UNIQUEMENT avec un objet JSON valide (sans backticks, sans texte avant ou après)
-- La valeur "body" DOIT être sur une seule ligne — paragraphes séparés par <p></p> directement collés, AUCUN \\n réel
-- Format exact : {"titre_fr":"...","accroche":"...","body":"<p>texte</p><h2>titre</h2><p>texte</p>"}
+CRITICAL JSON FORMAT:
+- Reply ONLY with a valid JSON object (no backticks, no text before or after)
+- The "body" value MUST be on a single line — paragraphs separated by <p></p> directly adjacent, NO real \\n
+- Exact format: {"title":"...","hook":"...","body":"<p>text</p><h2>heading</h2><p>text</p>"}
 
-SOURCE :
-Titre : ${article.title}
-Source : ${article.source}
-Contenu : ${article.fullText||article.snippet}`;
+SOURCE:
+Title: ${article.title}
+Source: ${article.source}
+Content: ${article.fullText||article.snippet}`;
 }
 
 // ─── callProvider ─────────────────────────────────────────────────────────────
@@ -520,7 +515,7 @@ function extractText(provider, data) {
 
 // ─── Parsing mode PAYANT (JSON) ───────────────────────────────────────────────
 
-// Répare un JSON invalide causé par de vrais retours à la ligne dans les valeurs string
+// Repair invalid JSON caused by real newlines in string values
 function repairJSON(raw) {
   let result = '', inString = false, escaped = false;
   for (let i = 0; i < raw.length; i++) {
@@ -537,11 +532,11 @@ function repairJSON(raw) {
   return result;
 }
 
-// Extraction regex en dernier recours sur JSON malformé
+// Regex extraction as last resort on malformed JSON
 function extractBodyFromRawJSON(text, article) {
-  const titleM   = text.match(/"titre_fr"\s*:\s*"((?:[^"\\]|\\.)*)"/);
-  const accM     = text.match(/"accroche"\s*:\s*"((?:[^"\\]|\\.)*)"/);
-  // Pour body on accepte les guillemets non fermés (JSON tronqué)
+  const titleM   = text.match(/"title"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+  const accM     = text.match(/"hook"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+  // For body we accept unclosed quotes (truncated JSON)
   const bodyM    = text.match(/"body"\s*:\s*"([\s\S]+?)(?:"\s*\}|$)/);
   if (!bodyM) return null;
 
@@ -550,7 +545,7 @@ function extractBodyFromRawJSON(text, article) {
   body = ensureParagraphs(body);
   if (!body || body.length < 50) return null;
 
-  const titleFR = titleM
+  const titleEN = titleM
     ? titleM[1].replace(/\\n/g,'').replace(/\\"/g,'"').trim()
     : article.title;
   const summary = accM
@@ -558,15 +553,15 @@ function extractBodyFromRawJSON(text, article) {
     : article.snippet.slice(0, 200);
   const wordCount   = body.replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length;
   const readingTime = Math.max(1, Math.round(wordCount/200));
-  return { title: titleFR, summary, body, readingTime };
+  return { title: titleEN, summary, body, readingTime };
 }
 
 function cleanBodyFromJSON(body) {
   return body
-    // Convertir les séquences \\n littérales (backslash+n) en vraie newline
+    // Convert literal \\n sequences (backslash+n) to real newlines
     .split('\\n').join('\n')
     .split('\\r').join('')
-    // Normaliser les newlines multiples
+    // Normalize multiple newlines
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
@@ -577,49 +572,49 @@ function parsePaidResponse(rawText, article) {
     .replace(/\s*```\s*$/, '')
     .trim();
 
-  // Extraire le bloc JSON
+  // Extract the JSON block
   const start = text.indexOf('{');
   const end   = text.lastIndexOf('}');
   if (start !== -1 && end !== -1 && end > start) text = text.slice(start, end + 1);
 
-  // Niveau 1 : JSON.parse direct
+  // Level 1: direct JSON.parse
   try {
     const json    = JSON.parse(text);
-    const titleFR = (json.titre_fr || article.title).replace(/^["«]|["»]$/g, '').trim();
-    const summary = truncateToSentences(cleanText(json.accroche || '')) || article.snippet.slice(0, 200);
+    const titleEN = (json.title || article.title).replace(/^["«]|["»]$/g, '').trim();
+    const summary = truncateToSentences(cleanText(json.hook || '')) || article.snippet.slice(0, 200);
     let   body    = cleanBodyFromJSON((json.body || '').trim());
     body          = ensureParagraphs(body);
     if (!body || body.length < 50) body = `<p>${article.snippet}</p>`;
     const wordCount   = body.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
     const readingTime = Math.max(1, Math.round(wordCount / 200));
-    ok(`    JSON parsé ✓ — ${wordCount} mots`);
-    return { title: titleFR, summary, body, readingTime };
+    ok(`    JSON parsed ✓ — ${wordCount} words`);
+    return { title: titleEN, summary, body, readingTime };
   } catch (_) {}
 
-  // Niveau 2 : repairJSON (gère les vrais retours à la ligne dans les strings)
+  // Level 2: repairJSON (handles real newlines in strings)
   try {
     const repaired = repairJSON(text);
     const json     = JSON.parse(repaired);
-    const titleFR  = (json.titre_fr || article.title).replace(/^["«]|["»]$/g, '').trim();
-    const summary  = truncateToSentences(cleanText(json.accroche || '')) || article.snippet.slice(0, 200);
+    const titleEN  = (json.title || article.title).replace(/^["«]|["»]$/g, '').trim();
+    const summary  = truncateToSentences(cleanText(json.hook || '')) || article.snippet.slice(0, 200);
     let   body     = cleanBodyFromJSON((json.body || '').trim());
     body           = ensureParagraphs(body);
     if (!body || body.length < 50) body = `<p>${article.snippet}</p>`;
     const wordCount   = body.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
     const readingTime = Math.max(1, Math.round(wordCount / 200));
-    ok(`    JSON réparé ✓ — ${wordCount} mots`);
-    return { title: titleFR, summary, body, readingTime };
+    ok(`    JSON repaired ✓ — ${wordCount} words`);
+    return { title: titleEN, summary, body, readingTime };
   } catch (_) {}
 
-  // Niveau 3 : extraction regex (JSON tronqué ou malformé au-delà de la réparation)
+  // Level 3: regex extraction (truncated or malformed JSON beyond repair)
   const regexResult = extractBodyFromRawJSON(text, article);
   if (regexResult && regexResult.body.length > 100) {
-    warn(`    JSON regex ✓ — ${regexResult.body.replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length} mots`);
+    warn(`    JSON regex ✓ — ${regexResult.body.replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length} words`);
     return regexResult;
   }
 
-  // Niveau 4 : fallback texte générique
-  warn(`    JSON échoué — fallback texte`);
+  // Level 4: generic text fallback
+  warn(`    JSON failed — text fallback`);
   return parseTextResponse(rawText, article);
 }
 
@@ -641,19 +636,19 @@ function ensureParagraphs(html) {
 }
 
 function parseTextResponse(text, article) {
-  // Nettoyage backticks et preamble
+  // Clean backticks and preamble
   text = text.replace(/^```(?:html|json|text|markdown)?\n?/gm,'').replace(/```\s*$/gm,'').trim();
-  const titreIdx = text.search(/^TITRE_FR:/m);
-  if (titreIdx>0) text = text.slice(titreIdx);
+  const titleIdx = text.search(/^TITLE:/m);
+  if (titleIdx>0) text = text.slice(titleIdx);
 
-  let titleFR = article.title;
-  const titleMatch = text.match(/^TITRE_FR:\s*(.+)/m);
-  if (titleMatch) titleFR = titleMatch[1].trim().replace(/^["«]|["»]$/g,'');
+  let titleEN = article.title;
+  const titleMatch = text.match(/^TITLE:\s*(.+)/m);
+  if (titleMatch) titleEN = titleMatch[1].trim().replace(/^["«]|["»]$/g,'');
 
   let summary='', body='';
 
-  // Chercher |||BODY||| ou variantes (le modèle fait parfois des typos)
-  const markers = ['|||BODY|||','|||BODY||','|||BODY|','---BODY---','## Corps','### Corps'];
+  // Look for |||BODY||| or variants (the model sometimes makes typos)
+  const markers = ['|||BODY|||','|||BODY||','|||BODY|','---BODY---','## Body','### Body'];
   let foundMarker=null, markerIdx=-1;
   for (const m of markers) { const i=text.indexOf(m); if (i!==-1){foundMarker=m;markerIdx=i;break;} }
 
@@ -662,25 +657,25 @@ function parseTextResponse(text, article) {
     const rawBody = text.slice(markerIdx+foundMarker.length).trim()
       .replace(/^```html?\n?/,'').replace(/```\s*$/,'').trim();
     body = ensureParagraphs(rawBody);
-    const am = before.match(/ACCROCHE:\s*([\s\S]+?)(?:\n{2,}|$)/);
+    const am = before.match(/HOOK:\s*([\s\S]+?)(?:\n{2,}|$)/);
     if (am) summary = truncateToSentences(cleanText(am[1]));
     else {
       const fp = rawBody.match(/<p[^>]*>([\s\S]*?)<\/p>/i);
       if (fp) summary = truncateToSentences(cleanText(fp[1]));
     }
   } else {
-    // Pas de marqueur — chercher si le texte contient du HTML
+    // No marker — check if the text contains HTML
     const htmlStart = text.search(/<p[^>]*>|<h[1-6]|<strong>/);
     if (htmlStart!==-1) {
       const before = text.slice(0,htmlStart);
       body = ensureParagraphs(text.slice(htmlStart).trim());
-      const am = before.match(/ACCROCHE:\s*([\s\S]+?)$/);
+      const am = before.match(/HOOK:\s*([\s\S]+?)$/);
       if (am) summary = truncateToSentences(cleanText(am[1]));
     } else {
       const clean = cleanText(text)
-        .replace(/^TITRE_FR:[^\n]+\n?/m,'')
-        .replace(/^ACCROCHE:[^\n]+\n?/m,'').trim();
-      const am = text.match(/ACCROCHE:\s*([^\n]+)/);
+        .replace(/^TITLE:[^\n]+\n?/m,'')
+        .replace(/^HOOK:[^\n]+\n?/m,'').trim();
+      const am = text.match(/HOOK:\s*([^\n]+)/);
       if (am) summary = am[1].trim();
       body = clean.split(/\n\n+/).filter(Boolean).map(b=>`<p>${b}</p>`).join('\n');
     }
@@ -692,48 +687,48 @@ function parseTextResponse(text, article) {
     const fp=body.match(/<p[^>]*>([\s\S]*?)<\/p>/i);
     summary = fp ? truncateToSentences(cleanText(fp[1])) : article.snippet.slice(0,200);
   }
-  // Nettoyer les artefacts markdown et séparateurs résiduels dans le résumé
+  // Clean markdown artifacts and residual separators from summary
   summary = summary
-    .replace(/^\*+\s*/,'').replace(/\s*\*+$/,'')      // ** gras markdown
-    .replace(/\|\|\|BODY\|*/gi,'').replace(/---BODY---/gi,'')  // séparateurs résiduels
+    .replace(/^\*+\s*/,'').replace(/\s*\*+$/,'')      // ** markdown bold
+    .replace(/\|\|\|BODY\|*/gi,'').replace(/---BODY---/gi,'')  // residual separators
     .trim();
   if (summary.length>300) summary=summary.slice(0,297)+'…';
   const wordCount   = body.replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length;
   const readingTime = Math.max(1, Math.round(wordCount/200));
-  return { title:titleFR, summary, body, readingTime };
+  return { title:titleEN, summary, body, readingTime };
 }
 
-// ─── Réécriture avec fallback ─────────────────────────────────────────────────
+// ─── Rewrite with fallback ───────────────────────────────────────────────────
 async function rewriteWithFallback(article) {
   const available = PROVIDERS.filter(p => process.env[p.envKey]);
   if (!available.length) {
-    warn('Aucune clé API — fallback snippet');
+    warn('No API key — fallback snippet');
     return { title:article.title, summary:article.snippet, body:`<p>${article.snippet}</p>`, readingTime:1 };
   }
 
   for (const provider of PROVIDERS) {
-    if (!process.env[provider.envKey]) { dim(`  ${provider.name} : clé absente`); continue; }
+    if (!process.env[provider.envKey]) { dim(`  ${provider.name} : no key`); continue; }
     try {
       info(`${provider.name}...`);
       const useJsonMode = IS_PAID || IS_MISTRAL_BOOST;
       const userPrompt = useJsonMode ? buildPaidPrompt(article) : buildFreePrompt(article);
       const response   = await callProvider(provider, SYSTEM_PROMPT, userPrompt);
 
-      if (response.status===429) { warn(`  ${provider.name} : 429 → suivant`); continue; }
-      if (!response.ok)          { warn(`  ${provider.name} : HTTP ${response.status} → suivant`); continue; }
+      if (response.status===429) { warn(`  ${provider.name} : 429 → next`); continue; }
+      if (!response.ok)          { warn(`  ${provider.name} : HTTP ${response.status} → next`); continue; }
 
       const data = await response.json();
       const text = extractText(provider, data);
-      if (!text||text.length<50) { warn(`  ${provider.name} : réponse vide → suivant`); continue; }
+      if (!text||text.length<50) { warn(`  ${provider.name} : empty response → next`); continue; }
 
       // Parser selon le mode
       const result = useJsonMode ? parsePaidResponse(text, article) : parseTextResponse(text, article);
 
-      // En mode JSON : vérifier la longueur du corps, retry si trop court
+      // In JSON mode: check body length, retry if too short
       if (useJsonMode) {
         const wc = result.body.replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length;
         if (wc < 150) {
-          warn(`  Corps trop court (${wc} mots) — retry...`);
+          warn(`  Body too short (${wc} words) — retry...`);
           await sleep(3000);
           const r2      = await callProvider(provider, SYSTEM_PROMPT, buildPaidPrompt(article));
           if (r2.ok) {
@@ -743,38 +738,37 @@ async function rewriteWithFallback(article) {
               const r2parsed = parsePaidResponse(t2, article);
               const wc2 = r2parsed.body.replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length;
               if (wc2>wc) {
-                ok(`  ${provider.name} ✓ retry — ${wc2} mots`);
+                ok(`  ${provider.name} ✓ retry — ${wc2} words`);
                 return r2parsed;
               }
             }
           }
         }
         const wcFinal = result.body.replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length;
-        ok(`  ${provider.name} ✓ — ${wcFinal} mots — ${article.title.slice(0,40)}`);
+        ok(`  ${provider.name} ✓ — ${wcFinal} words — ${article.title.slice(0,40)}`);
       } else {
         ok(`  ${provider.name} ✓ — ${article.title.slice(0,45)}`);
       }
       return result;
 
-    } catch(e) { warn(`  ${provider.name} : ${e.message} → suivant`); }
+    } catch(e) { warn(`  ${provider.name} : ${e.message} → next`); }
   }
 
-  err(`Tous les providers ont échoué [${article.id}]`);
+  err(`All providers failed [${article.id}]`);
   return { title:article.title, summary:article.snippet, body:`<p>${article.snippet}</p>`, readingTime:1 };
 }
 
-// ─── Éphéméride tech ─────────────────────────────────────────────────────────
-async function rewriteEphemerisEvent(event, day, monthFR) {
-  const system = `Tu incarnes Korben (korben.info). Style direct, geek, complice, légèrement ironique.`;
-  const user   = `Réécris cet événement tech historique dans le style de Korben pour une section "éphéméride tech du jour".
+// ─── Tech ephemeris ──────────────────────────────────────────────────────────
+async function rewriteEphemerisEvent(event, day, monthEN) {
+  const system = `You are Korben (korben.info). Style: direct, geeky, conversational, lightly ironic.`;
+  const user   = `Rewrite this historical tech event in Korben's style for a "tech ephemeris" section.
 
-RÈGLES :
-- 2 à 4 phrases, texte brut (pas de HTML)
-- Commence par "En ${event.year}," ou "C'était en ${event.year},"
-- Traduis intégralement en français
-- Ton Korben : direct, avis personnel, pointe d'humour si pertinent
+RULES:
+- 2 to 4 sentences, plain text (no HTML)
+- Start with "In ${event.year}," or "Back in ${event.year},"
+- Korben tone: direct, personal opinion, touch of humor where relevant
 
-ÉVÉNEMENT : ${event.text}`;
+EVENT: ${event.text}`;
 
   for (const provider of PROVIDERS) {
     if (!process.env[provider.envKey]) continue;
@@ -791,8 +785,8 @@ RÈGLES :
 
 async function fetchEphemeris(dateStr) {
   const [yearStr,monthStr,dayStr] = dateStr.split('-');
-  const month=parseInt(monthStr), day=parseInt(dayStr), monthFR=MONTHS_FR[month-1];
-  log(`Éphéméride tech : ${day} ${monthFR}...`);
+  const month=parseInt(monthStr), day=parseInt(dayStr), monthEN=MONTHS_EN[month-1];
+  log(`Tech ephemeris: ${monthEN} ${day}...`);
 
   const endpoints = [
     `https://en.wikipedia.org/api/rest_v1/feed/onthisday/selected/${month}/${day}`,
@@ -812,10 +806,10 @@ async function fetchEphemeris(dateStr) {
         return EPHEMERIS_KEYWORDS.some(kw => t.includes(kw));
       });
       if (techEvents.length>0) break;
-    } catch(e) { warn(`  Wikipedia : ${e.message}`); }
+    } catch(e) { warn(`  Wikipedia: ${e.message}`); }
   }
 
-  if (!techEvents.length) { warn('Éphéméride : aucun événement tech trouvé'); return null; }
+  if (!techEvents.length) { warn('Ephemeris: no tech events found'); return null; }
 
   techEvents.sort((a,b)=>a.year-b.year);
   const selected = techEvents[0]===techEvents[techEvents.length-1]
@@ -824,7 +818,7 @@ async function fetchEphemeris(dateStr) {
 
   const items=[];
   for (const event of selected) {
-    const summary  = await rewriteEphemerisEvent(event, day, monthFR);
+    const summary  = await rewriteEphemerisEvent(event, day, monthEN);
     const wikiPage = event.pages?.[0];
     items.push({
       year:          event.year,
@@ -835,70 +829,70 @@ async function fetchEphemeris(dateStr) {
     });
     await sleep(2000);
   }
-  ok(`Éphéméride : ${items.length} événement(s) — ${day} ${monthFR}`);
-  return { date:dateStr, day, month, month_fr:monthFR, items };
+  ok(`Ephemeris: ${items.length} event(s) — ${monthEN} ${day}`);
+  return { date:dateStr, day, month, month_en:monthEN, items };
 }
 
 // ─── MAIN ─────────────────────────────────────────────────────────────────────
 async function main() {
-  console.log(`\n${c.bold}${c.blue}━━━ CelliA — Veille Tech ━━━${c.reset}  ${IS_DEV?c.yellow+'[DEV]'+c.reset:''}\n`);
+  console.log(`\n${c.bold}${c.blue}━━━ CelliA — Tech Watch ━━━${c.reset}  ${IS_DEV?c.yellow+'[DEV]'+c.reset:''}\n`);
 
   // Override providers en mode payant
   if (IS_PAID) {
     PROVIDERS = [PAID_PROVIDER];
-    console.log(`${c.yellow}${c.bold}  ★ MODE PAYANT — Gemini 2.5 Flash — JSON — 3000 tokens${c.reset}\n`);
+    console.log(`${c.yellow}${c.bold}  ★ PAID MODE — Gemini 2.5 Flash — JSON — 3000 tokens${c.reset}\n`);
   }
 
   // Mode Mistral Boost : mistral-small-latest, JSON, 3000 tokens, 20 articles
   if (IS_MISTRAL_BOOST) {
     PROVIDERS = [MISTRAL_BOOST_PROVIDER];
-    console.log(`${c.cyan}${c.bold}  ★ MODE MISTRAL BOOST — mistral-small-latest — JSON — 3000 tokens — 20 articles${c.reset}\n`);
+    console.log(`${c.cyan}${c.bold}  ★ MISTRAL BOOST MODE — mistral-small-latest — JSON — 3000 tokens — 20 articles${c.reset}\n`);
   }
 
-  const disponibles = PROVIDERS.filter(p=>process.env[p.envKey]).map(p=>p.name);
-  log(`Providers : ${disponibles.join(' → ')||'aucun !'}`);
+  const availableProviders = PROVIDERS.filter(p=>process.env[p.envKey]).map(p=>p.name);
+  log(`Providers: ${availableProviders.join(' → ')||'none!'}`);
 
   // Config
   const config = JSON.parse(await fs.readFile(path.join(__dirname,'sources.json'),'utf-8'));
-  log(`${config.sources.length} sources configurées`);
+  log(`${config.sources.length} sources configured`);
 
-  // Cache — lecture depuis articles-full.json (avec bodies) ou articles.json en fallback
+  // Cache — read from articles-full.json (with bodies) or articles.json as fallback
   const fullPath  = path.join(__dirname,'..','dist','articles-full.json');
   const distPath  = path.join(__dirname,'..','dist','articles.json');
   let cachedData = {articles:[], ephemeris:null};
   try {
     cachedData = JSON.parse(await fs.readFile(fullPath,'utf-8'));
-    ok(`Cache : ${cachedData.articles?.length||0} articles (articles-full.json)`);
+      ok(`Cache: ${cachedData.articles?.length||0} articles (articles-full.json)`);
   } catch {
     try {
       cachedData = JSON.parse(await fs.readFile(distPath,'utf-8'));
-      ok(`Cache : ${cachedData.articles?.length||0} articles (articles.json — fallback)`);
-    } catch { warn('Pas de cache existant'); }
+      ok(`Cache: ${cachedData.articles?.length||0} articles (articles.json — fallback)`);
+    } catch { warn('No existing cache'); }
   }
 
   const cachedById={};
   for (const a of (cachedData.articles||[])) if (a.id&&a.body?.length>100) cachedById[a.id]=a;
 
-  // Éphéméride (une fois par jour, toujours — peu importe le mode)
+  // Ephemeris (once per day, always — regardless of mode)
   const today = new Date().toISOString().slice(0,10);
   let ephemeris = cachedData.ephemeris||null;
   if (!ephemeris||ephemeris.date!==today) {
     ephemeris = await fetchEphemeris(today);
   } else {
-    ok('Éphéméride du jour déjà en cache');
+    ok('Today\'s ephemeris already cached');
   }
 
   // RSS
-  log('Fetch des flux RSS...');
+  log('Fetching RSS feeds...');
   // Sources actives
   const activeSources = IS_KORBEN
     ? config.sources.filter(s => s.source_name === 'korben.info' || s.url.includes('korben'))
     : config.sources.filter(s => !s.paid_only || IS_PAID);
 
   if (IS_KORBEN) {
-    log(`★ MODE SPÉCIAL KORBEN — ${activeSources.length} source(s) · fenêtre 24h · max ${MAX_ARTICLES} articles`);
+    log(`★ KORBEN SPECIAL MODE — ${activeSources.length} source(s) · 24h window · max ${MAX_ARTICLES} articles`);
   } else {
-    log(`${activeSources.length} sources actives${IS_PAID ? ' (mode payant — toutes sources)' : ''}`);
+    log(`${activeSources.length} active sources${IS_PAID ? ' (paid mode — all sources)' : ''}`);
   }
 
   const feedResults = await Promise.allSettled(
@@ -909,18 +903,18 @@ async function main() {
     )
   );
   let allArticles = feedResults.filter(r=>r.status==='fulfilled').flatMap(r=>r.value);
-  ok(`${allArticles.length} articles bruts récupérés`);
+  ok(`${allArticles.length} raw articles fetched`);
 
-  // 1. Déduplication par URL exacte
+  // 1. Deduplication by exact URL
   const seenUrls=new Set();
   allArticles=allArticles.filter(a=>{if(seenUrls.has(a.url))return false;seenUrls.add(a.url);return true;});
 
-  // Sauvegarder les articles Korben avant que les filtres les éliminent (pour le mode payant)
+  // Save Korben articles before filters eliminate them (for paid mode)
   const korbenPool = [...allArticles]
     .filter(a => a.source === 'korben.info')
     .sort((a,b) => new Date(b.date) - new Date(a.date));
 
-  // ── Diversité des sources : max par source (3 défaut, configurable) ────────
+  // ── Source diversity: max per source (3 default, configurable) ─────────────
   if (!IS_KORBEN) {
     // Construire la map source → max_per_run
     const srcMaxMap = {};
@@ -930,7 +924,7 @@ async function main() {
     });
     const DEFAULT_PER_SOURCE = 3;
 
-    // Grouper par source, limiter aux N plus récents
+    // Group by source, limit to N most recent
     const bySource = {};
     allArticles.forEach(a => { (bySource[a.source] = bySource[a.source]||[]).push(a); });
     const before = allArticles.length;
@@ -939,16 +933,16 @@ async function main() {
       arts.sort((a,b) => new Date(b.date) - new Date(a.date));
       return arts.slice(0, limit);
     });
-    if (allArticles.length < before) ok(`Diversité sources : ${before - allArticles.length} articles écrêtés (max ${DEFAULT_PER_SOURCE}/source, dev.to max 2)`);
+    if (allArticles.length < before) ok(`Source diversity: ${before - allArticles.length} articles trimmed (max ${DEFAULT_PER_SOURCE}/source, dev.to max 2)`);
   }
 
-  // Fonctions de similarité Jaccard (utilisées pour dédup et garantie Korben)
-  const FR_STOP = new Set(['le','la','les','de','du','des','un','une','en','et','ou','que','qui','se','sur','par','pour','avec','dans','au','aux','est','sont','a','l','d','ce','il','elle','on','nous','vous','ils','elles','je','tu','sa','son','ses','mon','ton','ma','ta','pas','plus','tout','bien','aussi','mais','donc','car','si','ni','ne','y','s']);
+  // Jaccard similarity functions (used for dedup and Korben guarantee)
+  const EN_STOP = new Set(['the','a','an','of','in','to','and','or','for','with','on','at','by','from','as','be','is','are','was','were','been','have','has','had','do','does','did','but','not','what','all','can','will','would','this','that','it','its','it\'s','we','our','they','their','you','your','he','him','his','she','her','i','my','me','no','yes','so','if','up','out','about','just','also','more','very','than','then','now','new','how','why','when','where','which','who','whom']);
   function titleTokens(t) {
     return t.toLowerCase()
-      .replace(/[^a-z0-9àâäéèêëîïôùûüœæç]/g,' ')
+      .replace(/[^a-z0-9']/g,' ')
       .split(/\s+/)
-      .filter(w => w.length > 2 && !FR_STOP.has(w));
+      .filter(w => w.length > 2 && !EN_STOP.has(w));
   }
   function jaccard(t1, t2) {
     const s1 = new Set(titleTokens(t1));
@@ -958,65 +952,65 @@ async function main() {
     return union === 0 ? 0 : inter / union;
   }
 
-  // 2. Déduplication par sujet — désactivée en mode Korben (on veut tout)
+  // 2. Deduplication by topic — disabled in Korben mode (we want everything)
   if (!IS_KORBEN) {
     const deduped = [];
     for (const a of allArticles) {
       const isDup = deduped.some(k => jaccard(k.title, a.title) > 0.35);
       if (!isDup) deduped.push(a);
-      else dim(`  [dup sujet] "${a.title.slice(0,60)}…"`);
+      else dim(`  [topic dup] "${a.title.slice(0,60)}…"`);
     }
     const dupCount = allArticles.length - deduped.length;
-    if (dupCount > 0) ok(`${dupCount} doublon(s) de sujet éliminé(s)`);
+    if (dupCount > 0) ok(`${dupCount} topic duplicate(s) removed`);
     allArticles = deduped;
   }
 
-  // Mode Korben : redater les articles au moment du fetch pour qu'ils remontent en tête
+  // Korben mode: redate articles at fetch time so they rise to the top
   if (IS_KORBEN) {
     const now = new Date().toISOString();
     allArticles = allArticles.map(a => ({ ...a, date: now }));
-    ok(`Articles Korben redatés à maintenant (remontée en tête de liste)`);
+    ok(`Korben articles redated to now (rise to top of list)`);
   }
 
   allArticles.sort((a,b)=>new Date(b.date)-new Date(a.date));
-  // Filtre catégories — désactivé en mode Korben (une seule source)
+  // Category filter — disabled in Korben mode (single source)
   if (!IS_KORBEN) {
     const catCount={};
     allArticles=allArticles.filter(a=>{catCount[a.category]=(catCount[a.category]||0)+1;return catCount[a.category]<=5;});
   }
   allArticles=allArticles.slice(0,MAX_ARTICLES);
 
-  // Mode payant : garantir au moins 1 article Korben s'il en existe
+  // Paid mode: guarantee at least 1 Korben article if available
   if (IS_PAID && korbenPool.length > 0) {
     const hasKorben = allArticles.some(a => a.source === 'korben.info');
     if (!hasKorben) {
-      // Prendre le plus récent qui n'est pas déjà un doublon sujet avec la sélection actuelle
+      // Take the most recent one that isn't already a topic duplicate with the current selection
       const best = korbenPool.find(k => !allArticles.some(a => jaccard(a.title, k.title) > 0.35));
       if (best) {
         allArticles[allArticles.length - 1] = best; // remplace le dernier slot
-        ok(`Korben.info : article garanti — "${best.title.slice(0,55)}…"`);
+        ok(`Korben.info: guaranteed article — "${best.title.slice(0,55)}…"`);
       }
     } else {
-      ok(`Korben.info : déjà présent dans la sélection`);
+      ok(`Korben.info: already in selection`);
     }
   }
-  log(`${allArticles.length} articles retenus`);
+  log(`${allArticles.length} articles retained`);
 
   // fetchFullText
-  log('Extraction du texte complet...');
+  log('Extracting full text...');
   await Promise.all(allArticles.map(async a=>{a.fullText=await fetchFullText(a);}));
 
-  // Réécriture
-  log(`Réécriture IA${IS_PAID?' (mode payant)':''}...`);
+  // Rewrite
+  log(`AI rewrite${IS_PAID?' (paid mode)':''}...`);
   let newCount=0, cachedCount=0;
 
   for (const article of allArticles) {
-    // En mode payant : TOUJOURS réécrire, même si en cache, pour qualité maximale
+    // In paid mode: ALWAYS rewrite, even if cached, for maximum quality
     if (!IS_PAID && cachedById[article.id]) {
       const cached=cachedById[article.id];
       article.title=cached.title; article.summary=cached.summary;
       article.body=cached.body;   article.readingTime=cached.readingTime;
-      cachedCount++; dim(`  Cache hit : ${article.title.slice(0,55)}`);
+      cachedCount++; dim(`  Cache hit: ${article.title.slice(0,55)}`);
     } else {
       const result=await rewriteWithFallback(article);
       article.title=result.title; article.summary=result.summary;
@@ -1030,10 +1024,10 @@ async function main() {
   // Images
   for (const a of allArticles) if (!a.image||!a.image.startsWith('http')) a.image=getUnsplashImage(a.category);
 
-  // ── Redating universel : heure Paris au moment du CRON ───────────────────
-  // Garantit que les nouveaux articles remontent en tête, datés heure française
+  // ── Universal redating: Paris time at CRON moment ────────────────────────
+  // Ensures new articles rise to top, dated in French time
   const now = new Date();
-  // Offset Paris (gère automatiquement heure d'été +2 / heure d'hiver +1)
+  // Paris offset (auto handles summer +2 / winter +1)
   const parisOffsetH = (() => {
     const utcMs   = now.getTime();
     const parisMs = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Paris' })).getTime();
@@ -1045,106 +1039,106 @@ async function main() {
     const d = new Date(now.getTime() - i * 60000 + parisOffsetH * 3600000);
     return { ...a, date: d.toISOString().replace('Z', tzSuffix) };
   });
-  ok(`Articles redatés à l'heure de Paris (UTC+${parisOffsetH}) — ${now.toLocaleTimeString('fr-FR', { timeZone:'Europe/Paris' })}`);
+  ok(`Articles redated to Paris time (UTC+${parisOffsetH}) — ${now.toLocaleTimeString('en-US', { timeZone:'Europe/Paris' })}`);
 
-  // Fusion historique
+  // Historical merge
   const cutoff=Date.now()-90*24*3600*1000;
   const newIds=new Set(allArticles.map(a=>a.id));
   const oldArticles=(cachedData.articles||[]).filter(a=>!newIds.has(a.id)&&new Date(a.date).getTime()>cutoff);
   const finalArticles=[...allArticles,...oldArticles];
   finalArticles.sort((a,b)=>new Date(b.date)-new Date(a.date));
 
-  // Écriture — deux fichiers
+  // Write — two files
   await fs.mkdir(path.join(__dirname,'..','dist'),{recursive:true});
 
-  // 1. articles-full.json — avec bodies, pour article.html et le cache interne
+  // 1. articles-full.json — with bodies, for article.html and internal cache
   const outputFull = { generated_at:new Date().toISOString(), count:finalArticles.length, ephemeris:ephemeris||null, articles:finalArticles };
   await fs.writeFile(fullPath, JSON.stringify(outputFull), 'utf-8');
 
-  // 2. articles.json — sans bodies, léger, pour index.html (~8x plus petit)
+  // 2. articles.json — without bodies, lightweight, for index.html (~8x smaller)
   const indexArticles = finalArticles.map(({ body, fullText, ...rest }) => rest);
   const outputIndex   = { generated_at:new Date().toISOString(), count:finalArticles.length, ephemeris:ephemeris||null, articles:indexArticles };
   await fs.writeFile(distPath, JSON.stringify(outputIndex), 'utf-8');
 
-  console.log(`\n${c.bold}━━━ Terminé ━━━${c.reset}`);
-  ok(`${newCount} nouveaux | ${cachedCount} depuis cache | ${finalArticles.length} total`);
-  if (ephemeris) ok(`Éphéméride : ${ephemeris.items.length} événement(s)`);
-  ok(`Écrit : dist/articles.json (index léger) + dist/articles-full.json (complet)`);
+  console.log(`\n${c.bold}━━━ Done ━━━${c.reset}`);
+  ok(`${newCount} new | ${cachedCount} from cache | ${finalArticles.length} total`);
+  if (ephemeris) ok(`Ephemeris: ${ephemeris.items.length} event(s)`);
+  ok(`Written: dist/articles.json (light index) + dist/articles-full.json (full)`);
   console.log();
 
-  // ── Mode FOND : sélection + réécriture longue forme ──────────────────────
+  // ── FEATURE mode: selection + long-form rewrite ──────────────────────────
   if (IS_FOND) {
-    log('★ MODE ARTICLE DE FOND — sélection du meilleur sujet…');
+    log('★ FEATURE ARTICLE MODE — selecting the best topic...');
     try {
-      // 1. Scorer tous les articles du run (pas le cache)
+      // 1. Score all articles from this run (not cache)
       const candidats = allArticles.slice(0, 30); // top 30 du run
-      const bestIdx   = await scorerMeilleurArticle(candidats);
-      const choisi    = candidats[bestIdx];
-      ok(`Article choisi (${bestIdx}) : "${choisi.title.slice(0,70)}…"`);
-      ok(`Source : ${choisi.source}`);
+      const bestIdx   = await scoreBestArticle(candidats);
+      const chosen    = candidats[bestIdx];
+      ok(`Chosen article (${bestIdx}): "${chosen.title.slice(0,70)}…"`);
+      ok(`Source: ${chosen.source}`);
 
-      // 2. Récupérer le texte complet si pas encore fait
-      if (!choisi.fullText || choisi.fullText.length < 200) {
-        log('  Extraction du texte complet…');
-        choisi.fullText = await fetchFullText(choisi.url);
+      // 2. Fetch full text if not already done
+      if (!chosen.fullText || chosen.fullText.length < 200) {
+        log('  Extracting full text...');
+        chosen.fullText = await fetchFullText(chosen.url);
       }
 
-      // 3. Réécriture longue forme
-      log('  Réécriture longue forme (Gemini 2.5 Flash, 6000 tokens)…');
-      const bodyFond = await rewriteFond(choisi);
-      const wordsFond = bodyFond.replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length;
-      ok(`Article de fond : ${wordsFond} mots`);
+      // 3. Long-form rewrite
+      log('  Long-form rewrite (Gemini 2.5 Flash, 6000 tokens)...');
+      const bodyFeature = await rewriteFeatureArticle(chosen);
+      const wordsFeature = bodyFeature.replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length;
+      ok(`Feature article: ${wordsFeature} words`);
 
-      // 4. Construire l'article fond
-      const articleFond = {
-        ...choisi,
-        id:          'fond-' + choisi.id,
-        type:        'fond',
-        title:       choisi.title,
-        body:        bodyFond,
-        summary:     choisi.summary || choisi.snippet?.slice(0,200),
-        readingTime: Math.max(5, Math.ceil(wordsFond / 200)),
-        fondDate:    new Date().toISOString(),
+      // 4. Build the feature article
+      const featureArticle = {
+        ...chosen,
+        id:          'feature-' + chosen.id,
+        type:        'feature',
+        title:       chosen.title,
+        body:        bodyFeature,
+        summary:     chosen.summary || chosen.snippet?.slice(0,200),
+        readingTime: Math.max(5, Math.ceil(wordsFeature / 200)),
+        featureDate: new Date().toISOString(),
       };
-      delete articleFond.fullText;
+      delete featureArticle.fullText;
 
-      // 5. Sauvegarder dans articles-fond.json
+      // 5. Save to articles-fond.json
       const fondPath    = path.join(__dirname,'..','dist','articles-fond.json');
       let fondExisting  = { articles: [] };
       try { fondExisting = JSON.parse(await fs.readFile(fondPath,'utf-8')); } catch {}
-      // Éviter les doublons sur le même sujet
-      const fondFiltered = (fondExisting.articles||[]).filter(a => a.id !== articleFond.id);
-      fondFiltered.unshift(articleFond);
+      // Avoid duplicates on the same topic
+      const fondFiltered = (fondExisting.articles||[]).filter(a => a.id !== featureArticle.id);
+      fondFiltered.unshift(featureArticle);
       const fondOutput = {
         generated_at: new Date().toISOString(),
         count:        fondFiltered.length,
         articles:     fondFiltered,
       };
       await fs.writeFile(fondPath, JSON.stringify(fondOutput), 'utf-8');
-      ok(`Écrit : dist/articles-fond.json (${fondFiltered.length} articles de fond)`);
+      ok(`Written: dist/articles-fond.json (${fondFiltered.length} feature articles)`);
 
-      // 6. Injecter en tête de articles-full.json — en retirant la version normale
-      const fondForFull = { ...articleFond };
+      // 6. Inject at top of articles-full.json — removing the normal version
+      const fondForFull = { ...featureArticle };
       const updatedFull = {
         ...outputFull,
-        articles: [fondForFull, ...outputFull.articles.filter(a => a.id !== choisi.id)]
+        articles: [fondForFull, ...outputFull.articles.filter(a => a.id !== chosen.id)]
       };
       await fs.writeFile(fullPath, JSON.stringify(updatedFull), 'utf-8');
 
-      // 7. Injecter en tête de articles.json — en retirant la version normale
+      // 7. Inject at top of articles.json — removing the normal version
       const { body: _b, fullText: _ft, ...fondIndex } = fondForFull;
       const updatedIndex = {
         ...outputIndex,
-        articles: [fondIndex, ...outputIndex.articles.filter(a => a.id !== choisi.id)]
+        articles: [fondIndex, ...outputIndex.articles.filter(a => a.id !== chosen.id)]
       };
       await fs.writeFile(distPath, JSON.stringify(updatedIndex), 'utf-8');
 
-      ok(`Article de fond injecté en tête du site`);
+      ok(`Feature article injected at top of site`);
     } catch(e) {
-      err(`Mode fond échoué : ${e.message}`);
+      err(`Feature mode failed: ${e.message}`);
     }
   }
   process.exit(0);
 }
 
-main().catch(e=>{err(`Erreur fatale : ${e.message}`);console.error(e);process.exit(1);});
+main().catch(e=>{err(`Fatal error: ${e.message}`);console.error(e);process.exit(1);});

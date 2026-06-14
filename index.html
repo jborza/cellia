@@ -79,7 +79,7 @@
     a { color: inherit; text-decoration: none; }
 
     /* ═══════════════════════════════════════════════════════════════
-       FOND AMBIENT
+       BACKDROP AMBIENT
     ═══════════════════════════════════════════════════════════════ */
     .ambient {
       position: fixed;
@@ -1542,7 +1542,7 @@
       const timeStr  = timeAgo(article.date);
       const fresh    = isFresh(article.date);
       const newBadge = isNew(article.date) ? `<span class="badge badge-new">NEW</span>` : '';
-      const fondBadge = article.type === 'fond' ? `<span class="badge badge-fond">✦ FOND</span>` : '';
+      const fondBadge = article.type === 'feature' ? `<span class="badge badge-fond">✦ FEATURE</span>` : '';
       const catLabel = CAT_LABELS[article.category] || article.category || 'Tech';
 
       div.innerHTML = `
@@ -1831,7 +1831,7 @@
       const section   = document.getElementById('ephemeris-section');
       const grid      = document.getElementById('ephemeris-grid');
       const dateLabel = document.getElementById('ephemeris-date-label');
-      dateLabel.textContent = `${ephemeris.day} ${ephemeris.month_fr}`;
+      dateLabel.textContent = `${ephemeris.month_en} ${ephemeris.day}`;
       grid.innerHTML = ephemeris.items.map(item => `
         <div class="ephemeris-card">
           <div class="ephemeris-year-bar">${item.year}</div>
