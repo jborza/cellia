@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="dark">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CelliA — Article</title>
-  <meta name="description" content="Article de veille tech CelliA.">
+  <meta name="description" content="CelliA tech article.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,400;12..96,500;12..96,600;12..96,800&display=swap">
@@ -470,7 +470,7 @@
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
           <path d="M8 2L4 6l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        Retour
+Back
       </a>
       <a href="./" class="nav-logo">
         <svg width="125" height="36" viewBox="0 0 125 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="CelliA">
@@ -709,7 +709,7 @@
               <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
                 <path d="M1 3h10M1 6h10M1 9h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
               </svg>
-              <span id="reading-mode-label">Mode lecture</span>
+              <span id="reading-mode-label">Reading mode</span>
             </button>
             <button class="btn-ghost" id="btn-save-article">
               <svg width="12" height="13" viewBox="0 0 13 16" fill="none"
@@ -725,10 +725,10 @@
                 <circle cx="2" cy="6" r="1.5" stroke="currentColor" stroke-width="1.3"/>
                 <path d="M7.5 2.8L3.5 5.2M7.5 9.2L3.5 6.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
               </svg>
-              <span id="share-label">Partager</span>
+              <span id="share-label">Share</span>
             </button>
             <span class="actions-spacer"></span>
-            <a href="./" class="btn-ghost">← Retour à l'accueil</a>
+            <a href="./" class="btn-ghost">← Back to home</a>
           </div>
 
           ${relatedHTML}
@@ -771,7 +771,7 @@
 
       function toggleReading() {
         const active = document.body.classList.toggle('reading-mode');
-        readingLabel.textContent = active ? 'Vue normale' : 'Mode lecture';
+        readingLabel.textContent = active ? 'Normal view' : 'Reading mode';
         localStorage.setItem('cellia-reading-mode', active);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -782,7 +782,7 @@
       // Restaurer le mode lecture si actif à la session précédente
       if (localStorage.getItem('cellia-reading-mode') === 'true') {
         document.body.classList.add('reading-mode');
-        readingLabel.textContent = 'Vue normale';
+        readingLabel.textContent = 'Normal view';
       }
       const btnShare   = document.getElementById('btn-share');
       const shareLabel = document.getElementById('share-label');
@@ -804,7 +804,7 @@
             shareLabel.textContent = '✓ Lien copié !';
             setTimeout(() => { shareLabel.textContent = 'Partager'; }, 2000);
           } catch (e) {
-            shareLabel.textContent = 'Erreur';
+            shareLabel.textContent = 'Error';
             setTimeout(() => { shareLabel.textContent = 'Partager'; }, 2000);
           }
         }
@@ -830,9 +830,9 @@
         document.getElementById('article-wrap').innerHTML = `
           <div class="state-message">
             <span class="state-icon">🔗</span>
-            <h2>Article introuvable</h2>
-            <p>Aucun identifiant fourni dans l'URL.</p>
-            <br><a href="./" style="color:var(--red)">← Retourner à l'accueil</a>
+            <h2>Article not found</h2>
+            <p>No ID provided in the URL.</p>
+            <br><a href="./" style="color:var(--red)">← Back to home</a>
           </div>`;
         return;
       }
@@ -847,9 +847,9 @@
           document.getElementById('article-wrap').innerHTML = `
             <div class="state-message">
               <span class="state-icon">🔍</span>
-              <h2>Article non trouvé</h2>
-              <p>L'article demandé n'existe plus ou a expiré.</p>
-              <br><a href="./" style="color:var(--red)">← Retourner à l'accueil</a>
+              <h2>Article not found</h2>
+              <p>This article no longer exists or has expired.</p>
+              <br><a href="./" style="color:var(--red)">← Back to home</a>
             </div>`;
           return;
         }
@@ -859,9 +859,9 @@
         document.getElementById('article-wrap').innerHTML = `
           <div class="state-message">
             <span class="state-icon">⚡</span>
-            <h2>Données non disponibles</h2>
-            <p>Lance <code>node scripts/fetch.js</code> pour générer les articles.</p>
-            <br><a href="./" style="color:var(--red)">← Retourner à l'accueil</a>
+            <h2>Data unavailable</h2>
+            <p>Run <code>node scripts/fetch.js</code> to generate articles.</p>
+            <br><a href="./" style="color:var(--red)">← Back to home</a>
           </div>`;
       }
     }

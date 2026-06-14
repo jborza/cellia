@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="dark">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CelliA — Veille Tech</title>
-  <meta name="description" content="Veille technologique quotidienne — IA, Sécurité, Hardware, Maker, Web, Science.">
-  <meta property="og:title" content="CelliA — Veille Tech">
-  <meta property="og:description" content="Veille technologique quotidienne réécrite par IA.">
+  <title>CelliA — Tech Watch</title>
+  <meta name="description" content="Daily tech watch — AI, Security, Hardware, Maker, Web, Science.">
+  <meta property="og:title" content="CelliA — Tech Watch">
+  <meta property="og:description" content="Daily tech articles rewritten by AI.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,400;12..96,500;12..96,600;12..96,800&display=swap">
@@ -1288,7 +1288,7 @@
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
           <circle cx="7" cy="7" r="5"/><path d="m11 11 3 3" stroke-linecap="round"/>
         </svg>
-        <input type="text" id="search-input" placeholder="Rechercher..." autocomplete="off">
+        <input type="text" id="search-input" placeholder="Search..." autocomplete="off">
       </div>
       <div class="nav-links">
         <a href="#" class="nav-link active" data-nav="all">Tout</a>
@@ -1373,9 +1373,9 @@
 
   <main class="content-wrap">
     <div class="hero">
-      <div class="hero-label" id="hero-label">Veille quotidienne</div>
+      <div class="hero-label" id="hero-label">Daily tech</div>
       <div class="hero-date" id="hero-date">Chargement...</div>
-      <div class="hero-sub" id="hero-sub">Actualité tech réécrite en français</div>
+      <div class="hero-sub" id="hero-sub">Tech news rewritten by AI</div>
     </div>
 
     <!-- ── Barre de recherche ── -->
@@ -1384,7 +1384,7 @@
         <svg class="search-bar-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
           <circle cx="7" cy="7" r="5"/><path d="m11 11 3 3" stroke-linecap="round"/>
         </svg>
-        <input class="search-bar-input" type="text" id="search-main" placeholder="Rechercher un article, un sujet, une source…" autocomplete="off">
+        <input class="search-bar-input" type="text" id="search-main" placeholder="Search articles, topics, sources..." autocomplete="off">
         <button class="search-clear" id="search-clear">✕</button>
       </div>
       <div class="search-results-info" id="search-info"></div>
@@ -1646,7 +1646,7 @@
         gMain.innerHTML = `
           <div class="state-message">
             <span class="state-icon">${activeFilter === 'saved' ? '🔖' : '🔍'}</span>
-            <h3>${activeFilter === 'saved' ? 'Aucun article sauvegardé' : 'Aucun résultat'}</h3>
+            <h3>${activeFilter === 'saved' ? 'No saved articles' : 'No results'}</h3>
             <p>${activeFilter === 'saved' ? 'Clique sur l\'icône 🔖 d\'une card pour la retrouver ici.' : 'Essaie un autre filtre ou modifie ta recherche.'}</p>
           </div>`;
         count.textContent = '';
@@ -1741,7 +1741,7 @@
           </div>`;
         document.getElementById('grid-featured').innerHTML = '';
         document.getElementById('hero-date').textContent = 'CelliA';
-        document.getElementById('hero-sub').textContent  = 'Aucune donnée chargée';
+        document.getElementById('hero-sub').textContent  = 'No data loaded';
       }
     }
 
@@ -1958,11 +1958,11 @@
           if (btn) { btn.textContent = '❌ Supprimer'; btn.disabled = false; }
         } else {
           const body = await res.text();
-          alert(`Erreur GitHub ${res.status} :\n${body.slice(0, 200)}`);
+          alert(`GitHub error ${res.status}:\n${body.slice(0, 200)}`);
           if (btn) { btn.textContent = '❌ Supprimer'; btn.disabled = false; }
         }
       } catch (e) {
-        alert(`Erreur réseau : ${e.message}`);
+        alert(`Network error: ${e.message}`);
         if (btn) { btn.textContent = '❌ Supprimer'; btn.disabled = false; }
       }
     }
